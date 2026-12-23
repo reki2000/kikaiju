@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>機械獣図鑑100</title>
+<meta name="claude:search" content="オリジナルの機械獣100種を選んで動かす3Dビューア図鑑。二足恐竜、四足恐竜、猛獣、草食獣、小型獣、鳥・翼竜、爬虫・両生、海・古生代、昆虫・節足の9分類からサムネイルや検索で選び、16動作それぞれ10通りの変化を再生する。装甲を外した内部骨格も見られる。Robot animal, mecha dinosaur and mech beast 3D model gallery.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{--ink:#14242b;--panel:#f1e9d8;--card:#fffaf0;--line:#14242b2e;--hot:#b5341e;--sky:#6c9aa3;--sel:#14242b;--selink:#fff7e6;color-scheme:light}
+:root[data-theme=dark]{--ink:#f3ead8;--panel:#1a2529;--card:#243238;--line:#f3ead833;--hot:#ff8a5c;--sky:#243a44;--sel:#f3ead8;--selink:#14242b;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#f3ead8;--panel:#1a2529;--card:#243238;--line:#f3ead833;--hot:#ff8a5c;--sky:#243a44;--sel:#f3ead8;--selink:#14242b;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:absolute;top:0;left:0;padding:14px 16px 0;pointer-events:none;color:#14242b}
+.sea header,.sea #msg{color:#f2fbf8}
+h1{font:400 clamp(28px,7vw,46px)/1.05 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0}
+header p{margin:5px 0 0;font-size:15px}
+#msg{position:absolute;inset:44% 16px auto;margin:0;text-align:center;font-weight:700;color:#14242b}
+#dock{background:var(--panel);padding:10px 16px max(10px,env(safe-area-inset-bottom,0px))}
+#dock>div{max-width:920px;margin:auto}
+.nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin-bottom:8px!important}
+.nav button{min-height:48px;border:0;border-radius:4px;background:var(--sel);color:var(--selink);font-weight:700}
+.nav svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:3}
+.clips{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,44px);grid-auto-columns:minmax(76px,1fr);gap:6px;overflow-x:auto;scrollbar-width:none;}
+.clips button{border:1px solid var(--line);border-radius:4px;background:none;font-weight:700;font-size:15px;padding:0 4px;white-space:nowrap}
+.clips [aria-pressed=true],.vars [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--panel)}
+.vars{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px!important;position:relative}
+.vars button{flex:none;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);padding:0 14px;font-size:14px;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;font-size:14px;margin-top:4px!important}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px}
+input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed{flex:1;width:100px}.opts label:last-child{flex:1 1 140px}
+#pick{position:absolute;inset:0;z-index:2;background:var(--panel);display:flex;flex-direction:column}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:12px 16px 8px}
+.find input{min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:0 12px;font-size:16px}
+.find button{min-height:44px;border:1px solid var(--line);border-radius:4px;background:none;font-weight:700;padding:0 12px}
+#cats{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;border-bottom:1px solid var(--line);scrollbar-width:none;flex:none}
+#cats button{flex:none;min-height:44px;border:1px solid var(--line);border-radius:22px;background:none;padding:0 14px;font-size:14px;font-weight:700;white-space:nowrap}
+#cats [aria-pressed=true]{background:var(--sel);color:var(--selink)}
+#list{overflow-y:auto;flex:1;padding:0 16px 24px;overscroll-behavior:contain}
+#list h2{font:400 19px/1.3 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:18px 0 8px;scroll-margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.grid button{background:var(--card);border:2px solid transparent;border-radius:5px;padding:0 0 7px;text-align:left;overflow:hidden;display:flex;flex-direction:column;font-size:13px;line-height:1.3}
+.grid [aria-pressed=true]{border-color:var(--hot)}
+.grid i{display:block;aspect-ratio:4/3;background:#cfc0a0 url(thumbs.jpg) 0 0/1000% 1000%;margin-bottom:6px;width:100%;flex:none}
+.grid b{display:block;font-size:15px;padding:0 8px}.grid span{display:block;padding:0 8px}
+@media(min-width:980px){body{grid-template-columns:372px minmax(0,1fr)}#pick{position:static;grid-row:1/3;border-right:1px solid var(--line)}#pick[hidden]{display:flex!important}#close,#open{display:none}.nav{grid-template-columns:1fr 1fr}#stage,#dock{grid-column:2}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<section id="pick" aria-label="機体の一覧" hidden>
+<div class="find"><input id="q" type="search" placeholder="名前・動物で検索" aria-label="名前・動物で検索" autocomplete="off"><button id="any">おまかせ</button><button id="close">閉じる</button></div>
+<nav id="cats" aria-label="分類"></nav><div id="list"></div>
+</section>
+<main id="stage"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
+<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p></header><p id="msg" role="status">モデルを読み込み中</p></main>
+<section id="dock" aria-label="操作">
+<div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
+<div class="clips" id="clips"></div><div class="vars" id="vars" aria-label="動作の変化"></div>
+<div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="auto">順に再生</label><label><input type="checkbox" id="cine">カメラ演出</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
+</section>
+<script type="module" src="./app.js"></script>
+</body></html>

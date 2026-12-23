@@ -1,0 +1,38 @@
+# kikaiju 機械獣図鑑100
+
+オリジナルデザインの機械獣100種の3Dモデルと、ブラウザで動かすビューア。形状は [sculta](https://github.com/wrong-nebula/sculta) で生成する。16動作×10変化のアニメーションと、自動で視点が切り替わるカメラ演出つき。
+
+- `docs/`: three.jsビューア。`docs/m/*.glb` が100種のモデル
+- `scripts/*.sculta`: 100種のscultaスクリプト（Z-up、+X前方、メートル）
+- `src/species.py`: 種の定義（寸法・頭部・装備・配色）。1種はおおむね1〜2行
+- `src/plans.py`: 体型の生成器（二足・四足・這行・蛇・飛行・魚・節足・頭足）
+- `src/details.py`: エンジン（吸気口・圧縮機・可変ノズル）・配管・ルーバー・標識
+- `src/arms.py`: 武装8種と、種ごとの搭載表
+- `src/sensors.py`: 固定式アレイ・回転レーダー・投光器・航行灯
+- `src/build.py`: ティラノ・オオカミ・トリケラの手作り定義
+- `src/pack.py`: sculta出力を軽量化し、骨格定義を同梱するGLB変換
+
+## GLBについて
+
+KHR_mesh_quantization を使う。関節は階層ノードで、位置は関節の回転中心にある。
+骨格・標識・放出口の定義は `asset.extras.rig` に入っている。
+アニメーション（16動作×10変化）、標識の図柄、推力炎・弾は含まない（ビューア側の `anim.js` `decals.js` `app.js` で描く）。
+
+## 再生成
+
+```
+git clone https://github.com/wrong-nebula/sculta && cd sculta && cargo build --release
+export SCULTA=/path/to/sculta/target/release/sculta
+python3 src/all.py out docs/m          # 全種（numpyが必要）
+python3 src/all.py out docs/m lion     # 1種だけ
+```
+
+一覧のサムネイル `docs/thumbs.jpg` は `catalog.json` の並び順に10列で並べた画像。種を増減したら作り直す。
+
+## 表示
+
+`docs` で `python3 -m http.server` を実行し、ブラウザで開く。
+
+`docs/` はGitHub Pagesの公開元（main ブランチの /docs）としてそのまま使える構成。
+
+操作: ドラッグで回転、ピンチで拡大（触るとカメラ演出は止まる）。同じ動作をもう一度押すと次の変化に進む。`#lion` のように機体IDをURLに付けると直接開く。
