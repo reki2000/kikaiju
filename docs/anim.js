@@ -211,7 +211,7 @@ const mul=o=>({...M0,...o});
 const WALK=[{},{T:1.75,S:.9,H:.75,D:.08},{T:.88,S:.8,H:2.1},{T:.66,S:1.05,H:1.15,D:-.12,ph:'trot'},{T:.95,S:1.05,ph:'pace'},{T:1.6,S:1.12,H:.8,D:.05},{T:1.2,S:.75},{T:1.3,S:1,H:1.8},{T:1.25,S:.9},{T:1.1}];
 const RUN=[{},{T:1.1,S:.8,D:.08,ph:'trot'},{T:1.15,S:.95,H:1.7,D:-.04,ph:'pronk'},{T:.95},{T:.86,S:1.1,H:.7},{},{T:.95,S:1.05},{T:1.2,S:.95,H:1.1,D:.06,ph:'canter'},{T:.84,S:1.1},{T:.78,S:1.18,H:1.12,D:-.05,ph:'bound'}];
 function env(R){const air=AIR(R),sn=R.cls==='snake',sp=R.cls==='crawl'||R.cls==='multi',h=R.ref||2;
- return{air,sn,sp,bi:R.cls==='biped',n:R.legs.length,U:R.cls==='fly'||R.cls==='hover'?R.span*.32||1.2:R.cls==='swim'?h*.2:R.cls==='float'?1.1:sn?h*1.8:sp?min(R.step,h*1.5):h*(R.cls==='biped'?.42:.47),H:sn?0:sp?h*.55:h}}
+ return{air,sn,sp,bi:R.cls==='biped',n:R.legs.length,U:R.cls==='fly'||R.cls==='hover'?R.span*.32||1.2:R.cls==='swim'?h*.2:R.cls==='float'?1.1:sn?h*1.8:sp?min(R.step,h*1.5):h*(R.cls==='biped'?.42:.47),H:sn?0:R.low?h*.06:sp?h*.55:h}}
 const move=(t,R)=>{const c=clipLen; };
 function comp(R,t,base){ // 合成器: 基本姿勢へ所作を重ねる
  const E=env(R),{U,H,air,sn,sp,bi,n}=E,p={...base};const a=(k,v)=>{p[k]=(p[k]||0)+v};
@@ -220,8 +220,10 @@ function comp(R,t,base){ // 合成器: 基本姿勢へ所作を重ねる
  const by=p.yaw||0,o={my:0,p,E,F,B,a,
   env:(a0,b,c,d)=>k(t,a0,0,b,1,c,1,d,0),
   move(m){ // {a,b,x,z,yaw,h,s} h>0=跳ぶ, s=歩数
-   const w=k(t,m.a,0,m.b,1),dx=(m.x||0)*U,dz=(m.z||0)*U,yw=m.yaw||0;a('rx',dx*w);a('rz',dz*w);a('yaw',yw*w);o.my+=yw*w;if(m.h)a('ry',m.h*U*hump(t,m.a,m.b));if(air||sn||!n)return;
-   R.legs.forEach((l,i)=>{const N=sp?max((m.s||1)*2,Math.ceil(abs(yw)/.42)):m.s||1,d=(m.b-m.a),ph=n===2?(i%2)*.5:n===4?[0,.5,.5,0][i]:((i%2)+(i>>1))%2*.5;let q=0,y=0,g=0;
+   let w=k(t,m.a,0,m.b,1);const LP=i=>n===2?(i%2)*.5:n===4?[0,.5,.5,0][i]:((i%2)+(i>>1))%2*.5,NS=sp?max((m.s||1)*2,Math.ceil(abs(m.yaw||0)/.42)):m.s||1;
+   if(!m.h&&n>=4&&NS>=2&&!air&&!sn){w=0;const d=m.b-m.a;for(let i=0;i<n;i++)for(let j=0;j<NS;j++){const u0=m.a+d*(j+LP(i)*.9)/(NS+.5);w+=k(t,u0,0,u0+d*.62/(NS+.5),1)/NS/n}} // 胴体は脚の平均の進みに合わせる
+   const dx=(m.x||0)*U,dz=(m.z||0)*U,yw=m.yaw||0;a('rx',dx*w);a('rz',dz*w);a('yaw',yw*w);o.my+=yw*w;if(m.h)a('ry',m.h*U*hump(t,m.a,m.b));if(air||sn||!n)return;
+   R.legs.forEach((l,i)=>{const N=NS,d=(m.b-m.a),ph=LP(i);let q=0,y=0,g=0;
     if(m.h){const u0=m.a+d*(.04+ph*.08),u1=m.b-d*(.08-ph*.08);q=k(t,u0,0,u1,1);y=m.h*U*.92*hump(t,u0,u1)+.1*U*hump(t,u0,u1)}
     else for(let j=0;j<N;j++){const u0=m.a+d*(j+ph*.9)/(N+.5),u1=u0+d*.62/(N+.5);q+=k(t,u0,0,u1,1)/N;y+=.32*U*hump(t,u0,u1);g+=hump(t,u0,u1)}
     a('q'+i,yw*q);a('x'+i,dx*q);a('z'+i,dz*q);a('y'+i,y);if(!l.sp)a('f'+i,-.5*(m.h?hump(t,m.a,m.b):g))})},
@@ -369,6 +371,7 @@ export function sample(clip,t,R,v=0){
 const YY=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1),X=new THREE.Vector3(1,0,0),v=new THREE.Vector3(),v2=new THREE.Vector3(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),e=new THREE.Euler();
 const v3=new THREE.Vector3(),u2=new THREE.Vector3(),p2=new THREE.Vector3(),q3=new THREE.Quaternion(),q4=new THREE.Quaternion(),m1=new THREE.Matrix4(),e1=new THREE.Vector3(),e2=new THREE.Vector3(),e3=new THREE.Vector3(),hw=new THREE.Vector3(),ax=new THREE.Vector3();
 const basis=(d,pole,out)=>{e1.copy(d).normalize();e3.crossVectors(e1,pole).normalize();e2.crossVectors(e3,e1);return out.setFromRotationMatrix(m1.makeBasis(e1,e2,e3))};
+const rig0=R=>{const h=R.bones.head[1];return R._m??=new THREE.Vector3(R.mouth[0]-h[0],R.mouth[2]-h[2],-(R.mouth[1]-h[1]))};
 export class Rig{
  constructor(rig,bones,actor){
   this.rig=rig;this.b=bones;this.actor=actor;const P=n=>{const[x,y,z]=rig.bones[n][1];return new THREE.Vector3(x,z,-y)};
@@ -385,9 +388,10 @@ export class Rig{
  air(l,p,i){const c=p.tuck,[h,kn,an,ft]=l.b;h.quaternion.setFromAxisAngle(Z,(l.front?.5:.35)*c);kn.quaternion.setFromAxisAngle(Z,(l.front?.75:-.8)*c);an.quaternion.setFromAxisAngle(Z,(l.front?-.5:.6)*c);ft.quaternion.setFromAxisAngle(Z,-.5*c)}
  apply(p,t,x={}){
   const g=(n,d=0)=>p[n]||d,b=this.b,R=this.rig,sea=R.cls==='swim',sn=R.cls==='snake';
-  b.root.position.copy(this.pos0.root).add(v.set(g('rx'),g('ry'),g('rz')));this.rot('root',g('pitch'),g('yaw'),g('roll'));
+  b.root.position.copy(this.pos0.root).add(v.set(g('rx'),g('ry'),g('rz')));const sp0=sn&&abs(g('pitch'))<1.1?g('pitch'):0;this.rot('root',g('pitch')-sp0,g('yaw'),g('roll')*(sn&&abs(g('roll'))<1.1?.35:1));if(sn)b.root.position.y=max(b.root.position.y,this.pos0.root.y); // ヘビは胴を地面に付けたまま首で傾ける
+  
   const cw=R.cls==='crawl',wq=cw?.45:R.wk||(R.waist?1.45:1),wy=cw?.32:R.wk||(R.waist?2.1:1);this.rot('chest',g('chest')*wq,g('chestY')*wy,-g('hipsR')*(R.waist&&!cw?.8:0));if(b.hips)this.rot('hips',g('hips')*wq,g('hipsY')*wy,g('hipsR')*wy);
-  const Nn=(R.neck||[]).length,nk=Nn?1.1/Nn:0;for(let i=0;i<Nn;i++){const n=R.neck[i];if(n!=='chest')this.rot(n,g('neck')*nk*(sn?2.2*(1-i/Nn*1.4):1),g('neckY')*nk*.9);else this.rot(n,g('neck')*.4,g('neckY')*.5+g('headY')*.4)}
+  const Nn=(R.neck||[]).length,nk=Nn?1.1/Nn:0;for(let i=0;i<Nn;i++){const n=R.neck[i];if(n!=='chest')this.rot(n,(g('neck')+sp0)*nk*(sn?2.2*(1-i/Nn*1.4):1),g('neckY')*nk*.9);else this.rot(n,g('neck')*.4,g('neckY')*.5+g('headY')*.4)}
   this.rot('head',g('head'),g('headY'),g('headR'));this.rot('jaw',-g('jaw')*.62);
   const T=(R.tail||[]).length,ph=g('tph')||t*g('ts',1),lim=7/Math.max(7,T);
   for(let i=0;i<T;i++){const n=R.tail[i],w=i/T;
@@ -405,6 +409,11 @@ export class Rig{
   for(const n of x.fans||[])n.rotation.x=x.fan;if(R.ely){const q=Math.min(1,max(0,(x.flap||0)-.25)*1.1+max(0,g('w'))*.8);R.ely.forEach((n,i)=>{const k=i?-1:1;b[n].quaternion.setFromEuler(e.set(k*.45*q,-k*.75*q,-.42*q,'YXZ'))})}
   for(const n of R.gears||[])b[n].rotation.z=-g('tph')*1.5-t*.15;for(const n of x.radar||[])n.rotation.y=x.scanR;for(const n of x.spin||[])n.rotation.x=x.gat;for(const[o,s]of x.flaps||[])o.rotation.x=s*x.flap;
   this.actor.updateMatrixWorld(true);
+  // 頭と口先が地面に潜らないよう、首を起こす(宙返り中は胴体ごと持ち上げる)
+  {const h0=rig0(R),nk=(R.neck||[]).filter(n=>n!=='chest'),flip=abs(g('pitch'))>1.1||abs(g('roll'))>1.1||p.tuck>.02,mg=(sn?.34:.1)*(R.ref||1);
+   for(let it=0;it<6;it++){b.head.getWorldPosition(hw);this.actor.worldToLocal(hw);v.copy(h0);b.head.localToWorld(v);this.actor.worldToLocal(v);const need=mg-min(hw.y,v.y+mg*.5);if(need<=.002)break;
+    if(flip||!nk.length){b.root.position.y+=need}else{const o=b[nk[0]];o.getWorldPosition(v2);this.actor.worldToLocal(v2);const L=max(.3,hypot(hw.x-v2.x,hw.z-v2.z)),A=min(.4,need/L*1.1),m=nk.length>2?3:1;for(let j=0;j<m;j++)b[nk[j]].quaternion.premultiply(q.setFromAxisAngle(Z,A/m*(m>1?1.25:1)));b.head.quaternion.premultiply(q.setFromAxisAngle(Z,-A*.6))}
+    this.actor.updateMatrixWorld(true)}}
   // 接地優先: 足の目標が脚の届く範囲を外れたら、胴体を寄せて届かせる
   if(R.cls!=='hover'&&!(p.tuck>.02)&&this.legs.length)for(let it=0;it<8;it++){let X1=0,Y1=0,Z1=0,W1=0,big=0;
    this.legs.forEach((l,i)=>{let lo,hi;if(l.sp){ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));lo=abs(l.la-l.lb)+.03;hi=l.la+l.lb-.01}

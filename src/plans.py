@@ -645,7 +645,7 @@ def snake(m,T,L,r,raise_=1.6,hd=None,N=14,tipk=None,legs=0,k="",spike=None):
             b=f"tail{i+1}"; p=J[i]; q=lerp(1,.4,i/N)*r; x=p[0]-L/N*.5; legb(m,f"cl{i}",b,(x,q*.9,p[1]),(x+r*.1,q+r*1.9,p[1]+r*1.7),(x-r*.5,q+r*3.5,0),r*.24,"black",False)
         m.rig["ph"]=[((i//2)*.17+(i%2)*.5)%1 for i in range(legs*2+6)]
     import sensors; sensors.lamp(m,"head",(Q[0]+hd[0]*.18,hd[1]*.98,Q[1]+hd[2]*.32),(1,.3,-.08),hd[2]*.17)
-    m.rig.setdefault("legs",[]); m.rig.update(cls="snake" if not legs else "multi",arms=[],h=Q[1]+r*1.6,cx=(Q[0]+r*3+x0-L)/2*.9,ref=r*2,step=r*3)
+    m.rig.setdefault("legs",[]); m.rig.update(low=1 if legs else 0,cls="snake" if not legs else "multi",arms=[],h=Q[1]+r*1.6,cx=(Q[0]+r*3+x0-L)/2*.9,ref=r*2,step=r*3)
 
 def wingset(m,par,S,span,ch,kind="feather",name="wing",N=6,sweep=.25,rise=0):
     """翼: 付根S、片翼長span、翼弦ch。骨2本"""

@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Rig,sample,mixPose,clipLen,moveLabel,ACTS,shotTimes} from './anim.js';
 import {atlas,decals} from './decals.js';
+import {fuse} from './fuse.js';
 const $=i=>document.getElementById(i),CLIPS=Object.keys(ACTS);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,still=location.hash==='#still';
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
@@ -55,7 +56,7 @@ function stepP(dt,vx){for(let i=0;i<NP;i++){const p=pv[i];if(p.l<=0){pd[i*4+1]=0
   pp[i*3]=p.x;pp[i*3+1]=p.y;pp[i*3+2]=p.z;pd[i*4]=p.s;pd[i*4+1]=Math.max(0,p.l);pd[i*4+2]=p.k}pg.attributes.position.needsUpdate=pg.attributes.d.needsUpdate=true}
 // ---- モデル ----
 function weather(m,rub){m.onBeforeCompile=s=>{ // 砂埃と塗装の擦れを物体座標のノイズで足す
- s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;varying float vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position*length(modelMatrix[0].xyz);vW=(modelMatrix*vec4(position,1.)).y;');
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;varying float vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).y;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
  varying vec3 vO;varying float vW;float gW;
  float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -80,13 +81,13 @@ const halo=c=>new THREE.SpriteMaterial({map:haloT,color:c,transparent:true,blend
 const cache=new Map(),loader=new GLTFLoader();let CAT,BY={};
 async function get(url,on){const r=await fetch(url);if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;on(n)}return new Blob(a).arrayBuffer()}
 function load(id){let c=cache.get(id);if(c){cache.delete(id);cache.set(id,c);return c}c=build(id);cache.set(id,c);c.catch(()=>cache.delete(id));
- if(cache.size>5){const[k,o]=cache.entries().next().value;cache.delete(k);o.then(m=>m.actor.traverse(x=>{if(x.geometry&&x.geometry!==flameG&&x.geometry!==coneG&&!x.isSprite&&x.geometry!==beamG)x.geometry.dispose();if(x.material&&x.material!==flameM&&x.material!==coneM&&!x.isSprite&&x.material!==beamM){x.material.map?.dispose();x.material.dispose()}}),()=>{})}return c}
+ if(cache.size>5){const[k,o]=cache.entries().next().value;cache.delete(k);o.then(m=>m.actor.traverse(x=>{x.skeleton?.dispose();if(x.geometry&&x.geometry!==flameG&&x.geometry!==coneG&&!x.isSprite&&x.geometry!==beamG)x.geometry.dispose();if(x.material&&x.material!==flameM&&x.material!==coneM&&!x.isSprite&&x.material!==beamM){x.material.map?.dispose();x.material.dispose()}}),()=>{})}return c}
 async function build(id){const M=BY[id];
  const gl=await loader.parseAsync(await get(`./m/${id}.glb`,n=>{if(cur.id===id)$('msg').textContent=`モデルを読み込み中 ${Math.round(n/1024)} / ${M.kb} KB`}),''),rig=gl.asset.extras.rig; // 骨格・標識・放出口の定義はGLBのasset.extrasに同梱
  if(rig.cls==='hover')rig.span??=M.w;rig.herb=M.c==='herb';const actor=new THREE.Group(),bones={},mats={},skin=[],all=[];actor.add(gl.scene);actor.updateMatrixWorld(true);
  gl.scene.traverse(o=>{if(!o.isMesh){if(rig.bones[o.name])bones[o.name]=o;return}const[b,m]=o.name.split('__');o.userData.bone=b;o.userData.mat=m;if(!mats[m]){mats[m]=o.material;if(m==='glow'||m==='heat'||m==='lamp')mats[m]=new THREE.MeshStandardMaterial({color:0x0c0a09,emissive:o.material.emissive,roughness:.4});else if(m!=='film'&&m!=='lens')weather(mats[m],m==='armor'||m==='armor2'?.8:0)}
   o.material=mats[m];o.castShadow=m!=='glow'&&m!=='heat'&&m!=='lamp'&&m!=='film';o.receiveShadow=true;o.frustumCulled=false;all.push(o);if(m.startsWith('armor'))skin.push(o)});
- const dm=new THREE.MeshStandardMaterial({map:atlas(M.no,rig.ink,id),transparent:true,roughness:.6,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});const dc=decals(rig,bones,[...skin],dm);skin.push(...dc);
+ const dm=new THREE.MeshStandardMaterial({map:atlas(M.no,rig.ink,id),transparent:true,roughness:.6,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});const dc=decals(rig,bones,[...skin],dm);skin.push(...dc);fuse(actor,all,skin,dc,dm);
  // 索敵ビーム
  const L=Math.max(5,M.l*.9),g=new THREE.BufferGeometry(),q=[];for(let i=0;i<24;i++){const a=(i/24-.5)*.5,b=((i+1)/24-.5)*.5;q.push(0,0,0,Math.cos(a)*L,Math.sin(a)*L-L*.16,0,Math.cos(b)*L,Math.sin(b)*L-L*.16,0)}
  g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));const beam=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:mats.glow.emissive.clone()},a:{value:0},t:{value:0},L:{value:L}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform vec3 c;uniform float a,t,L;void main(){float r=length(p.xy)/L;float w=smoothstep(.93,1.,sin(r*26.-t*12.)*.5+.5);gl_FragColor=vec4(c,a*(1.-r)*(.22+.5*w));}'}));
@@ -203,7 +204,10 @@ function cineStep(dt){const m=cur.m,I=m.info;if(!cine.s||cine.next||cine.t>cine.
  const d=s.k?s.k*.5/(vf*Math.min(1,a*1.15))+s.k*.35:(Math.max(f.H*.6/vf,ww*.5/(vf*a))+ww*.14+Math.abs(Math.cos(az))*f.W*.3)*s.full,D=d*(1.04-.08*e);
  let el;if(s.y!=null)el=Math.asin(Math.max(-.6,Math.min(.6,(Math.max(.28,s.y*f.H*(sea?-1:1)+(sea?.6:0))-cine.c.y)/D)));else el=mix(s.el);
  cam.position.set(cine.c.x+Math.cos(az)*Math.cos(el)*D,Math.max(.25,cine.c.y+Math.sin(el)*D),cine.c.z+Math.sin(az)*Math.cos(el)*D);orb.target.copy(cine.c);cam.lookAt(cine.c)}
-let last=0;function frame(n){const rt=Math.min(.05,(n-last)/1000),dt=rt*+$('speed').value;last=n;step(dt);
+// 描画が追いつかない端末では、解像度と影を段階的に下げる
+const Q=[[2,2048],[1.5,2048],[1.25,1024],[1,1024],[.8,512]];let ql=0,qs=0,qn=0;while(ql<Q.length-1&&Q[ql][0]>devicePixelRatio&&Q[ql+1][0]>=devicePixelRatio)ql++;
+function quality(ms){if(ms>250||document.hidden){qs=qn=0;return}qs+=ms;if(++qn<45)return;const a=qs/qn;qs=qn=0;if(a>27&&ql<Q.length-1){ql++;R.setPixelRatio(Math.min(devicePixelRatio,Q[ql][0]));if(sun.shadow.mapSize.x!==Q[ql][1]){sun.shadow.mapSize.set(Q[ql][1],Q[ql][1]);sun.shadow.map?.dispose();sun.shadow.map=null}size()}}
+let last=0;function frame(n){if(cur.m)quality(n-last);const rt=Math.min(.05,(n-last)/1000),dt=rt*+$('speed').value;last=n;step(dt);
  if(cur.m&&cine.on)cineStep(rt);else if(cur.m){const f=frameOf();tgt.set(f.cx+(cur.pose.rx||0)*.85,f.cy+Math.max(0,cur.pose.ry||0)*.45,(cur.pose.rz||0)*(cur.clip==='evade'?.4:.6));w3.copy(tgt).sub(orb.target).multiplyScalar(.1);orb.target.add(w3);cam.position.add(w3)}
  if(!cine.on)orb.update();if(cam.position.y<.25)cam.position.y=.25;const s=cur.shake,o=Math.sin(n*.09)*s;cam.position.y+=o;R.render(S,cam);cam.position.y-=o}
 const ro=new ResizeObserver(()=>{size();if(cur.m)fit()});ro.observe($('stage'));size();if(!calm){cur.clip='walk';if(!still)cineOn(true)}ui();

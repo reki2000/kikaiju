@@ -36,3 +36,7 @@ python3 src/all.py out docs/m lion     # 1種だけ
 `docs/` はGitHub Pagesの公開元（main ブランチの /docs）としてそのまま使える構成。
 
 操作: ドラッグで回転、ピンチで拡大（触るとカメラ演出は止まる）。同じ動作をもう一度押すと次の変化に進む。`#lion` のように機体IDをURLに付けると直接開く。
+
+## ライセンス
+
+MIT（コード、scultaスクリプト、3Dモデルを含む）。
