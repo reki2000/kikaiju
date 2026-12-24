@@ -38,8 +38,11 @@ canvas{transition:filter .15s}
 .nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin-bottom:8px!important}
 .nav button{min-height:48px;border:0;border-radius:4px;background:var(--sel);color:var(--selink);font-weight:700}
 .nav svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:3}
+.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px auto!important}.mode button{min-height:44px;font-weight:700;background:none;color:inherit;border:1px solid var(--line);border-radius:4px}
+#act{font-weight:700;min-height:1.5em}
 .clips{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,44px);grid-auto-columns:minmax(76px,1fr);gap:6px;overflow-x:auto;scrollbar-width:none;}
 .clips button{border:1px solid var(--line);border-radius:4px;background:none;font-weight:700;font-size:15px;padding:0 4px;white-space:nowrap}
+.mode [aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
 .clips [aria-pressed=true],.vars [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--panel)}
 .vars{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px!important;position:relative}
 .vars button{flex:none;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);padding:0 14px;font-size:14px;white-space:nowrap}
@@ -67,6 +70,7 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 {const i=location.hash.slice(1),u=`./p/${/^[a-z]+$/.test(i)&&i!=='still'?i:'rex'}.bin`;self.early={cat:fetch('./catalog.json'),[u]:fetch(u)};for(const k in early)early[k].catch(()=>{})}</script>
 <link rel="modulepreload" href="./app.js">
 <link rel="modulepreload" href="./anim.js">
+<link rel="modulepreload" href="./scenario.js">
 <link rel="modulepreload" href="./decals.js">
 <link rel="modulepreload" href="./model.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
@@ -78,11 +82,12 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 <nav id="cats" aria-label="分類"></nav><div id="list"></div>
 </section>
 <main id="stage" class="busy"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
-<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
+<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
 <section id="dock" aria-label="操作">
 <div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
+<div class="mode" id="mode" role="group" aria-label="動かし方"><button data-m="scene" aria-pressed="false">シナリオ</button><button data-m="random" aria-pressed="false">ランダム</button><button data-m="hand" aria-pressed="true">手動</button></div>
 <div class="clips" id="clips"></div><div class="vars" id="vars" aria-label="動作の変化"></div>
-<div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="auto">順に再生</label><label><input type="checkbox" id="cine">カメラ演出</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
+<div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="cine">カメラ演出</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
 </section>
 <script type="module" src="./app.js"></script>
 </body></html>

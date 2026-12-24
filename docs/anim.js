@@ -407,6 +407,9 @@ export class Rig{
   (R.mand||[]).forEach((n,i)=>this.rot(n,0,(i?-1:1)*(g('md')*.42+sin(t*2)*.03)));
   this.tent.forEach((c,i)=>c.c.forEach((o,j)=>{const w=j/c.c.length;o.quaternion.setFromAxisAngle(c.ax,(R.curl?.16+sin(t*2-j*.5)*.08+g('jaw')*-.2:g('ts2')*(j<3?.55:-.2)+sin(g('tf')-j*.75+i*1.3)*g('tA')*(.5+w*1.4)))}));
   for(const n of x.fans||[])n.rotation.x=x.fan;if(R.ely){const q=Math.min(1,max(0,(x.flap||0)-.25)*1.1+max(0,g('w'))*.8);R.ely.forEach((n,i)=>{const k=i?-1:1;b[n].quaternion.setFromEuler(e.set(k*.45*q,-k*.75*q,-.42*q,'YXZ'))})}
+  // 背びれ: 走ると後ろへ寝かせ、熱がこもると立てて開く。1枚ずつ少し遅れて動く
+  for(const[n,k]of R.sail||[]){const q=min(1,abs(g('speed'))/(5*(R.ref||2)*.5+3)),f=min(1,x.flap||0),w=sin((x.scanR||0)*.8-k*5),lie=min(1,max(0,-g('ry')/(R.ref||2))*2),z=.05+.24*q*(1-f)+.16*lie+.045*w-.07*f+(p.boost?.05*sin((x.scanR||0)*9-k*4):0);
+   for(const s of n.endsWith('_l')?['l','r']:[0]){const o=s?n.slice(0,-1)+s:n;b[o].quaternion.setFromEuler(e.set(s?(s==='l'?-1:1)*(.30*f+.03*w):0,0,z,'YXZ'))}}
   for(const n of R.gears||[])b[n].rotation.z=-g('tph')*1.5-t*.15;for(const n of x.radar||[])n.rotation.y=x.scanR;for(const n of x.spin||[])n.rotation.x=x.gat;for(const[o,s]of x.flaps||[])o.rotation.x=s*x.flap;
   this.actor.updateMatrixWorld(true);
   // 頭と口先が地面に潜らないよう、首を起こす(宙返り中は胴体ごと持ち上げる)

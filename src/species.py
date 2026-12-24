@@ -1,3 +1,4 @@
+import math, sails
 """100種の定義。(id, カテゴリ, 機体名, 型, パレット, 生成関数)"""
 import math
 from mechlib import *
@@ -19,11 +20,12 @@ def W(*a,**k): return lambda m:fish(m,T,*a,**k)
 def I(*a,**k): return lambda m:bug(m,T,*a,**k)
 CATN=[("dino2","二足恐竜"),("dino4","四足恐竜"),("carn","猛獣"),("herb","大型草食獣"),("small","霊長・小型獣"),("wing","鳥・翼竜"),("rept","爬虫・両生"),("sea","海・古生代"),("bug","昆虫・節足")]
 # ---- 追加造形 ----
-def x_spino(m,B): sail(m,B,[-.1,.06,.22,.38,.54,.70,.86],2.5)
-def x_dimetro(m,B): sail(m,B,[-.12,.05,.22,.39,.56,.73,.90,1.07],2.3)
-def x_stego(m,B): plates2(m,B,[-.2,.0,.2,.4,.6,.8,1.0],1.35)
-def x_amarga(m,B):
-    pass
+def x_spino(m,B): sails.row(m,B,[-.1,.06,.22,.38,.54,.70,.86],2.5)
+def x_dimetro(m,B): sails.row(m,B,[-.12,.05,.22,.39,.56,.73,.90,1.07],2.3)
+def x_stego(m,B): sails.row(m,B,[-.2,.0,.2,.4,.6,.8,1.0],1.45,pair=.26,tilt=14,kite=1,shape=lambda t:.45+.55*math.sin(math.pi*(.1+.8*t)))
+def x_amarga(m,B): # 首から背へ続く左右2列の帆
+    sails.row(m,B,[-.12,.12,.36,.60,.84,1.06],1.25,pair=.24,tilt=9,shape=lambda t:.55+.45*t)
+    for i in range(1,7): sails.neckfin(m,i,6)
 def x_ankylo(m,B): spikes(m,B,[-.15,.1,.35,.6,.85],(.35,),.36); spikes(m,B,[-.1,.2,.5,.8],(1.0,),.8)
 def x_porc(m,B):
     for i in range(6):
@@ -154,7 +156,7 @@ E=[
 ("ankylo","dino4","鎚尾 ツイビ","アンキロサウルス型","rust",Q(3.4,1.6,1.4,1.2,.72,"barrel",1,"stomp",.36,(.45,-.1,.4,.38,1),hd=(1.2,.46,.42,"bull","browhorns parrot"),teeth_=0,tl=(3.3,-.35,.34,.13,7),tipk="club",k="fan ex2 pipe",extra=x_ankylo)),
 ("brachio","dino4","天塔 テントウ","ブラキオサウルス型","blue",Q(4.4,3.9,4.7,1.25,1.25,"barrel",1,"stomp",.52,(3.0,5.0,.66,.3,7),bend=.12,hd=(1.6,.4,.5,"horse","dome"),teeth_=.5,tl=(5.4,-1.6,.56,.13,8),k="fan louv ex2 pipe rad")),
 ("diplo","dino4","長鞭 チョウベン","ディプロドクス型","teal",Q(4.8,3.3,3.0,1.05,1.05,"barrel",1,"stomp",.45,(6.2,1.7,.55,.2,8),bend=.08,hd=(1.3,.27,.33,"horse",""),teeth_=.5,tl=(9.0,-1.6,.52,.06,12),k="fan fan ex2 pipe rad",spike=.3)),
-("amarga","dino4","双帆 ソウハン","アマルガサウルス型","gold",Q(3.6,2.6,2.5,.85,.88,"barrel",1,"stomp",.38,(3.2,1.7,.42,.2,6),bend=.1,mane=3.2,hd=(1.1,.24,.3,"horse",""),teeth_=.5,tl=(5.6,-1.2,.42,.07,9),k="louv ex2 pipe",spike=.7)),
+("amarga","dino4","双帆 ソウハン","アマルガサウルス型","gold",Q(3.6,2.6,2.5,.85,.88,"barrel",1,"stomp",.38,(3.2,1.7,.42,.2,6),bend=.1,mane=3.2,hd=(1.1,.24,.3,"horse",""),teeth_=.5,tl=(5.6,-1.2,.42,.07,9),k="louv ex2 pipe",spike=.7,extra=x_amarga)),
 ("para","dino4","号笛 ゴウテキ","パラサウロロフス型","orange",Q(2.9,2.9,2.2,.72,.85,"arch",.75,"pad",.36,(1.2,1.0,.36,.25,3),bend=.1,hd=(1.6,.28,.4,"duck","tube"),teeth_=0,tl=(4.6,-.6,.42,.1,7),k="louv ex2 pipe rad")),
 ("iguano","dino4","親矛 オヤホコ","イグアノドン型","olive",Q(2.8,2.8,2.2,.74,.85,"arch",.75,"pad",.38,(1.0,1.0,.36,.27,3),hd=(1.5,.3,.4,"horse","parrot"),teeth_=.4,tl=(4.2,-.5,.42,.11,7),k="fan ex pipe rad")),
 ("dimetro","dino4","扇炉 センロ","ディメトロドン型","crimson",C(3.0,1.15,.6,.55,"barrel",.24,.95,(.3,.1,.36,.33,1),(1.5,.36,.42,"theropod",""),1.3,.42,(3.0,-.75,.36,.08,6),k="fan ex pipe",extra=x_dimetro)),

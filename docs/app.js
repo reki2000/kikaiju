@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Rig,sample,mixPose,clipLen,moveLabel,ACTS,shotTimes} from './anim.js';
 import {atlas} from './decals.js';
 import {get,open as openModel} from './model.js';
+import {Director} from './scenario.js';
 const $=i=>document.getElementById(i),CLIPS=Object.keys(ACTS);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,still=location.hash==='#still';
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
@@ -116,13 +117,16 @@ function stepShots(dt,m){for(let i=shots.length-1;i>=0;i--){const o=shots[i],u=o
   if(v.g==='beam'){if(!v.bm){v.bm=new THREE.Mesh(beamG,beamM);v.bm.frustumCulled=false;v.o.add(v.bm)}const b0=cur.v===9?1.7:.6,b1=cur.v===9?2.1:cur.v===6?1.5:2.6,w=t>b0&&t<b1;v.bm.visible=w;if(w){v.bm.material=v.bm.userData.m??=add(m.glow.emissive.clone().lerp(new THREE.Color(1,1,1),.35));const q=v.r*(.42+.12*Math.sin(t*70))*Math.min(1,(t-b0)*9,(b1-t)*9);v.bm.scale.set(q,60,q)}continue}
   let n=-1;if(v.g==='gat')n=cur.v===9?-1:t>.5&&t<2.7?Math.floor((t-.5)*16):-1;else shotTimes(cur.v).forEach((s,i)=>{if(t>s+(v.s%.18)&&(v.g==='can'||(v.g==='rail'?i%3===0:(i+Math.floor(v.s))%2===0)))n=i});if(n>v.n&&dt>0){v.n=n;fire(v,m)}}}
 // ---- 状態 ----
-let loading=false;const cur={id:null,m:null,clip:'idle',v:0,t:0,pose:{},from:null,fade:1,auto:false,ai:0,shake:0,heat:.15};
-function play(c,v=0){cur.from=cur.pose;cur.fade=0;cur.clip=c;cur.v=v;cur.t=0;ui()}
+let loading=false;const cur={id:null,m:null,clip:'idle',v:0,t:0,pose:{},from:null,fade:1,mode:'hand',d:0,shake:0,heat:.15};
+function play(c,v=0){cur.from=cur.pose;cur.fade=0;cur.clip=c;cur.v=v;cur.t=0;cur.d=0;ui()}
 // 同じ動作をもう一度押すと次の変化へ進む
-function choose(c){if(cine.on)cine.next='wide';cur.auto=$('auto').checked=false;play(c,cur.clip===c?(cur.v+1)%10:0)}
-$('auto').onchange=e=>{cur.auto=e.target.checked;cur.ai=0;if(cur.auto)next()};
-let bag=[];function next(){if(!bag.length)bag=CLIPS.filter(c=>c!=='down').flatMap(c=>[c,c]).sort(()=>rnd()-.5);let c=bag.pop();if(cur.clip==='sleep')c='boot';play(c,Math.floor(rnd()*10))}
-const SEQT={idle:7,walk:5,run:4.5,search:7,back:4,feed:6};
+function choose(c){if(cine.on)cine.next='wide';setMode('hand');play(c,cur.clip===c?(cur.v+1)%10:0)}
+// 自動: 台本どおり、または無作為に、動作をどんどん切り替える
+const dir=new Director(),CUT=new Set(['attack','evade','jump','down','shoot','turn','threat','boot']);
+function setMode(m){cur.mode=m;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);if(m==='hand')$('act').textContent=''}
+function next(){const s=dir.next(cur.mode,BY[cur.id].c,cur.clip,CLIPS);play(s.c,s.v);cur.d=s.d||0;$('act').textContent=(dir.n?`${dir.name} ${dir.i}/${dir.n}`:dir.name)+`　${ACTS[s.c][0]}・${ACTS[s.c][1][s.v]}`;
+ if(cine.on&&cine.s&&CUT.has(s.c)&&(cine.s.k||cine.t>cine.s.d*.55))cine.t=1e9} // 大きな動きの頭で画面を切り替える
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(b.dataset.m);if(cur.mode!=='hand'&&cur.m){dir.reset();next()}};
 function frameOf(){const M=cur.m.M,I=cur.m.info,air=I.mid!=null&&!I.legs.length||I.cls==='hover';const H=air?Math.max(M.h-I.mid,I.span?I.span*.42:1.2)*2:M.h;return{cx:(M.x0+M.x1)/2,cy:air?I.mid:M.h*.46,H:H*1.12,W:(M.l*.84+M.w*.5)*1.08}}
 function fit(first){const f=frameOf(),a=cam.aspect,dir=first?V3(.66,.2,.84).normalize():cam.position.clone().sub(orb.target).normalize(),vf=Math.tan(cam.fov*Math.PI/360),d=Math.max(f.H*.6/vf,f.W*.5/(vf*a))+f.W*.14;
  orb.target.set(f.cx,f.cy,0);cam.position.copy(orb.target).addScaledVector(dir,d);orb.minDistance=d*.25;orb.maxDistance=Math.min(d*1.8,110);S.fog.near=sea?d*.7:d+8;S.fog.far=sea?d*1.6+34:d*1.5+75;
@@ -142,13 +146,13 @@ const prep=async m=>{if(m.ready)return;await R.compileAsync(m.actor,cam,S);m.rea
 let pf=0;function prefetch(){clearTimeout(pf);const c=navigator.connection;if(still||c?.saveData||/2g/.test(c?.effectiveType||''))return;pf=setTimeout(async()=>{const i=CAT.m.findIndex(m=>m.id===cur.id),n=CAT.m.length,at=cur.id;for(const d of[1,-1]){if(loading||cur.id!==at)return;await load(CAT.m[(i+d+n)%n].id).then(prep).catch(()=>{})}},700)}
 async function pick(id){const M=BY[id];cur.id=id;$('name').textContent=`${M.n} ${M.y}`;$('desc').textContent=`No.${M.no}　${M.t}　全長${M.l.toFixed(1)}m　高さ${M.h.toFixed(1)}m`;ui();mark();busy(M);
  if(!still)try{history.replaceState(null,'','#'+id)}catch{}
- try{const m=await load(id);if(cur.id!==id)return;env(M.c==='sea');if(!m.ready){progress(.95);await prep(m);if(cur.id!==id)return}if(cur.m)S.remove(cur.m.actor);for(const o of shots.splice(0))S.remove(o);cur.m=m;S.add(m.actor);bare(m);env(M.c==='sea');cur.pose={};cur.from=null;cur.fade=1;cur.t=0;busy(null);ui();fit(true);cine.used=[];cine.next='wide';cine.s=null}catch(e){console.error(e);if(cur.id===id)failed()}
+ try{const m=await load(id);if(cur.id!==id)return;env(M.c==='sea');if(!m.ready){progress(.95);await prep(m);if(cur.id!==id)return}if(cur.m)S.remove(cur.m.actor);for(const o of shots.splice(0))S.remove(o);cur.m=m;S.add(m.actor);bare(m);env(M.c==='sea');cur.pose={};cur.from=null;cur.fade=1;cur.t=0;busy(null);ui();fit(true);cine.used=[];cine.next='wide';cine.s=null;if(cur.mode!=='hand'){dir.reset();next()}}catch(e){console.error(e);if(cur.id===id)failed()}
  prefetch()}
 const move=d=>{const i=CAT.m.findIndex(m=>m.id===cur.id);pick(CAT.m[(i+d+CAT.m.length)%CAT.m.length].id)};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('clips').innerHTML=CLIPS.map(i=>`<button id="a-${i}">${ACTS[i][0]}</button>`).join('');
 $('clips').onclick=e=>{const b=e.target.closest('button');if(b){choose(b.id.slice(2));b.scrollIntoView({inline:'nearest',block:'nearest'})}};
-$('vars').onclick=e=>{const b=e.target.closest('button');if(b){cur.auto=$('auto').checked=false;play(cur.clip,+b.dataset.v)}};
+$('vars').onclick=e=>{const b=e.target.closest('button');if(b){setMode('hand');play(cur.clip,+b.dataset.v)}};
 $('bare').onchange=()=>cur.m&&bare(cur.m);$('cine').onchange=e=>cineOn(e.target.checked);
 let shown='';function ui(){for(const i of CLIPS)$('a-'+i).setAttribute('aria-pressed',i===cur.clip);if(cur.m){const l=moveLabel(cur.m.info);$('a-walk').textContent=l[0];$('a-run').textContent=l[1]}
  const V=$('vars');if(shown!==cur.clip){shown=cur.clip;V.innerHTML=ACTS[cur.clip][1].map((n,i)=>`<button data-v="${i}">${n}</button>`).join('');V.scrollLeft=0}[...V.children].forEach((b,i)=>{const on=i===cur.v;b.setAttribute('aria-pressed',on);if(on&&V.scrollWidth>V.clientWidth)V.scrollTo({left:b.offsetLeft-V.clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'})})}
@@ -167,7 +171,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pick').hidden)show(false
 // ---- 更新 ----
 
 function step(dt){const m=cur.m;if(!m)return;cur.t+=dt;const I=m.info,d=clipLen(cur.clip,I,cur.v);
- if(cur.auto){if(cur.t>(d||SEQT[cur.clip]))next()}else if(d&&cur.t>d&&cur.clip!=='down')play('idle');
+ if(cur.mode!=='hand'){if(cur.t>(cur.clip==='sleep'?Math.min(d,5):d||cur.d||3))next()}else if(d&&cur.t>d&&cur.clip!=='down')play('idle');
  let p=sample(cur.clip,cur.t,I,cur.v);if(cur.fade<1){cur.fade=Math.min(1,cur.fade+dt/.32);const f=cur.fade;p=mixPose(cur.from||p,p,f*f*(3-2*f))}cur.pose=p;
  cur.heat+=(p.heat-cur.heat)*Math.min(1,dt*2.2);const H=cur.heat,dm=1-Math.min(1,p.dim||0),purge=p.purge!=null?p.purge:cur.clip==='idle'?Math.max(0,Math.sin(cur.t*1.05-1.2)-.8)*5:0,op=Math.min(1,Math.max(0,(H-.28)*1.9)+purge);
  m.x.fan+=dt*(5+34*H);m.x.scanR+=dt*(cur.clip==='search'?4.2:1.7);{const q=(cur.t*1.1)%1;haloM.r.opacity=haloM.g.opacity=q<.16||q>.28&&q<.36?1:.12;haloM.w.opacity=(cur.t*.9)%1<.09?1:.06;const lb=dm<.5?0:cur.clip==='search'?.5:cur.clip==='threat'?.42:sea?.34:.13;coneM.uniforms.a.value+=(lb-coneM.uniforms.a.value)*Math.min(1,dt*5);haloM.l.opacity=(.35+lb)*dm;if(m.lamp)m.lamp.emissiveIntensity=(2.2+lb*4)*(.02+.98*dm);if(dm<.2){haloM.r.opacity=haloM.g.opacity=haloM.w.opacity=.03}}m.x.gat+=dt*(cur.clip==='shoot'&&cur.t>.25&&cur.t<2.8?32:.0);m.x.flap+=(op*1.15-m.x.flap)*Math.min(1,dt*9);m.rig.apply(p,cur.t,m.x);
@@ -203,6 +207,7 @@ const SHOT={ // いずれも (m,I,f)=>{p:注視点を書き込む関数, az,el,k
  face:(m,I,f)=>({p:o=>{bonePos(m,'head',o);o.x+=headLen(I)*.42},az:[.95,.5],el:[.05,.16],k:headLen(I)*2.3,fov:26,d:5.5}),
  facelow:(m,I,f)=>({p:o=>{bonePos(m,'head',o);o.x+=headLen(I)*.4},az:[.3,.62],el:[-.28,-.16],k:headLen(I)*2.7,fov:30,d:5}),
  foot:(m,I,f)=>{const b=LEGN(I,true);if(!b||I.cls==='hover')return null;return{p:o=>{bonePos(m,b[b.length-1],o);bonePos(m,b[0],cp);o.x=o.x*.35+cp.x*.65;o.y=cp.y*.42;o.z=o.z*.5+cp.z*.5},az:[.9,1.25],y:.1,k:Math.max(.5,I.bones[b[0]][1][2]*1.35),fov:36,d:5.5}},
+ sail:(m,I,f)=>{const L=I.sail;if(!L)return null;const a=L[Math.floor(L.length*.35)][0],n=a.endsWith('_l')?a.slice(0,-1)+'r':a,s=Math.min(f.W*.22,f.H*.55);return{p:(o,u)=>{bonePos(m,n,o);o.x+=s*(.5-u);o.y+=s*.32},az:[1.15,1.75],el:[.3,.16],k:s,fov:28,d:6}},
  joint:(m,I,f)=>{const n=(LEGN(I,false)||(I.wings||[]).map(w=>w[0]+'_r'))[0];if(!n)return null;return{p:o=>bonePos(m,n,o),az:[1.9,1.4],el:[.12,.2],k:Math.max(.5,Math.min(f.W*.32,f.H*.7)),fov:28,d:5}},
  gun:(m,I,f)=>{const v=ventOf(m,['gun']);if(!v)return null;const s=Math.min(f.W*.3,f.H*.6);return{p:o=>{v.o.getWorldPosition(o);o.x-=s*.3},az:[.75,1.2],el:[.2,.1],k:s,fov:30,d:5}},
  engine:(m,I,f)=>{const v=ventOf(m,['ex','noz','st']);if(!v)return null;v.o.getWorldPosition(cp);if(cp.x>f.cx)return null;const s=Math.min(f.W*.34,f.H*.7);return{p:o=>{v.o.getWorldPosition(o);o.x+=s*.2},az:[2.65,2.2],el:[.22,.14],k:s,fov:30,d:5}}
@@ -210,7 +215,7 @@ const SHOT={ // いずれも (m,I,f)=>{p:注視点を書き込む関数, az,el,k
 const FAV={walk:['foot','side','hero','rearlow'],run:['side','rearlow','foot','hero'],shoot:['gun','front','rear','hero'],search:['face','top','hero'],threat:['facelow','hero','front'],attack:['wide','hero','front'],evade:['wide','top'],turn:['top','wide'],jump:['rearlow','wide'],hit:['wide','joint'],down:['wide','hero'],sleep:['face','top'],boot:['face','joint','wide'],feed:['face','side'],back:['front','wide'],idle:['joint','face','engine']};
 const ONE=new Set(['attack','evade','jump','down','hit','boot','turn']);
 function pickShot(){const m=cur.m,I=m.info,f=frameOf(),all=Object.keys(SHOT);let n=cine.next;cine.next=null;
- for(let i=0;i<30;i++){if(!n){const fav=(FAV[cur.clip]||[]).filter(x=>!cine.used.includes(x)),pool=fav.length&&rnd()<.65?fav:all.filter(x=>!cine.used.includes(x));n=pool[Math.floor(rnd()*pool.length)]||'wide';if(ONE.has(cur.clip)&&SHOT[n](m,I,f)?.k)n=null}
+ for(let i=0;i<30;i++){if(!n){const fav=[...(FAV[cur.clip]||[]),...(I.sail?['sail']:[])].filter(x=>!cine.used.includes(x)),pool=fav.length&&rnd()<.65?fav:all.filter(x=>!cine.used.includes(x));n=pool[Math.floor(rnd()*pool.length)]||'wide';if(ONE.has(cur.clip)&&SHOT[n](m,I,f)?.k)n=null}
   const s=n&&SHOT[n](m,I,f);if(s){cine.s=s;cine.name=n;cine.used.push(n);if(cine.used.length>6)cine.used.shift();cine.t=0;s.flip=n!=='wide'&&!s.k&&rnd()<.4?-1:1;s.p(cine.c,0);return}n=null}
  cine.s=SHOT.wide(m,I,f);cine.s.flip=1;cine.name='wide';cine.t=0;cine.s.p(cine.c,0)}
 function cineOn(v){cine.on=v;$('cine').checked=v;if(v){cine.next=cine.s?null:'wide';cine.s=null}else{if(cam.fov!==32){const q=Math.tan(cam.fov*Math.PI/360)/Math.tan(32*Math.PI/360);cam.position.sub(orb.target).multiplyScalar(q).add(orb.target);cam.fov=32;cam.updateProjectionMatrix()}}}
@@ -228,8 +233,8 @@ function quality(ms){if(ms>250||document.hidden){qs=qn=0;return}qs+=ms;if(++qn<4
 let last=0;function frame(n){if(loading){last=n;return}if(cur.m)quality(n-last);const rt=Math.min(.05,(n-last)/1000),dt=rt*+$('speed').value;last=n;step(dt);
  if(cur.m&&cine.on)cineStep(rt);else if(cur.m){const f=frameOf();tgt.set(f.cx+(cur.pose.rx||0)*.85,f.cy+Math.max(0,cur.pose.ry||0)*.45,(cur.pose.rz||0)*(cur.clip==='evade'?.4:.6));w3.copy(tgt).sub(orb.target).multiplyScalar(.1);orb.target.add(w3);cam.position.add(w3)}
  if(!cine.on)orb.update();if(cam.position.y<.25)cam.position.y=.25;const s=cur.shake,o=Math.sin(n*.09)*s;cam.position.y+=o;R.render(S,cam);cam.position.y-=o}
-const ro=new ResizeObserver(()=>{size();if(cur.m)fit()});ro.observe($('stage'));size();if(!calm){cur.clip='walk';if(!still)cineOn(true)}ui();
+const ro=new ResizeObserver(()=>{size();if(cur.m)fit()});ro.observe($('stage'));size();if(!calm){cur.clip='walk';if(!still){cineOn(true);setMode('scene')}}ui();
 (self.early?.cat||fetch('./catalog.json')).then(r=>r.json()).then(async c=>{CAT=c;c.m.forEach((m,i)=>{m.i=i;m.no=String(i+1).padStart(3,'0');BY[m.id]=m});
  for(const[k,n]of[['all','すべて'],...c.cats]){const b=document.createElement('button');b.dataset.c=k;b.textContent=`${n} ${k==='all'?c.m.length:c.m.filter(m=>m.c===k).length}`;$('cats').append(b)}draw();
  const h=location.hash.slice(1);await pick(BY[h]?h:'rex')}).catch(e=>{console.error(e);$('load').hidden=false;$('ltxt').textContent='一覧を読み込めなかった。ページを開き直す。'});
-if(still)window.mech={cine,cineStep,SHOT,cur,pick,step,cam,orb,R,S,fit,size,frameOf,render:()=>R.render(S,cam),load};else R.setAnimationLoop(frame);
+if(still)window.mech={dir,next,setMode,cine,cineStep,SHOT,cur,pick,step,cam,orb,R,S,fit,size,frameOf,render:()=>R.render(S,cam),load};else R.setAnimationLoop(frame);
