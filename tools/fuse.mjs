@@ -1,5 +1,7 @@
-// 関節ごとに分かれた部品を、材質ごとに1つのスキンメッシュへまとめて描画命令を減らす
+// 変換用: 標識を装甲面に投影し、関節ごとの部品を材質ごとに1つへまとめる
 import * as THREE from 'three';
+import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const P=new THREE.Vector3(),N=new THREE.Vector3(),NM=new THREE.Matrix3();
 export function fuse(actor,all,skin,dc,dm){
  actor.updateMatrixWorld(true);const groups=new Map(),bones=[],idx=new Map();
@@ -14,3 +16,15 @@ export function fuse(actor,all,skin,dc,dm){
   const x=new THREE.SkinnedMesh(g,m);x.castShadow=L[0].castShadow;x.receiveShadow=L[0].receiveShadow;x.frustumCulled=false;x.userData.skin=isSkin.has(L[0]);actor.add(x);x.updateMatrixWorld(true);x.bind(sk,x.matrixWorld);out.push(x)}
  for(const o of [...all,...dc]){o.parent.remove(o);o.geometry.dispose()}
  all.splice(0,all.length,...out);skin.splice(0,skin.length,...out.filter(x=>x.userData.skin))}
+
+export const makeDecals=({CELL,W,H})=>{const {abs}=Math;function decals(rig,bones,skins,mat){const by={},m=new THREE.Matrix4(),up=new THREE.Vector3(0,1,0),out=[];
+ for(const d of rig.decals||[]){const C=CELL[d.t],n=new THREE.Vector3(d.d[0],d.d[2],-d.d[1]).normalize();let u=new THREE.Vector3().crossVectors(abs(n.y)>.95?new THREE.Vector3(d.p[1]<0?1:-1,0,0):up,n).normalize();const w=new THREE.Vector3().crossVectors(n,u);
+  m.makeBasis(u,w,n);const e=new THREE.Euler().setFromRotationMatrix(m.multiply(new THREE.Matrix4().makeRotationZ((d.roll||0)*Math.PI/180*(d.p[1]<0?1:-1))));
+  const P=new THREE.Vector3(d.p[0],d.p[2],-d.p[1]),S=new THREE.Vector3(d.w,d.w*C[3]/C[2],d.w*.9);
+  for(const s of skins){if(s.userData.bone!==d.b||s.userData.mat==='armorF')continue;const g=new DecalGeometry(s,P,e,S);const a=g.attributes.position,q=g.attributes.normal,U=g.attributes.uv;if(!a.count)continue;const o=[],on=[],ou=[];
+   for(let i=0;i<a.count;i+=3){if(q.getX(i)*n.x+q.getY(i)*n.y+q.getZ(i)*n.z<.35)continue;for(let j=i;j<i+3;j++){o.push(a.getX(j)+q.getX(j)*.004,a.getY(j)+q.getY(j)*.004,a.getZ(j)+q.getZ(j)*.004);on.push(q.getX(j),q.getY(j),q.getZ(j));ou.push((C[0]+U.getX(j)*C[2])/W,1-(C[1]+(1-U.getY(j))*C[3])/H)}}
+   if(!o.length)continue;const k=new THREE.BufferGeometry();k.setAttribute('position',new THREE.Float32BufferAttribute(o,3));k.setAttribute('normal',new THREE.Float32BufferAttribute(on,3));k.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2));(by[d.b]??=[]).push(k)}}
+ for(const b in by){const g=mergeGeometries(by[b]);g.applyMatrix4(new THREE.Matrix4().copy(bones[b].matrixWorld).invert());const x=new THREE.Mesh(g,mat);x.receiveShadow=true;x.frustumCulled=false;bones[b].add(x);out.push(x)}
+ return out}
+
+return decals};

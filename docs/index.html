@@ -17,10 +17,22 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 #stage{position:relative;overflow:hidden}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 header{position:absolute;top:0;left:0;padding:14px 16px 0;pointer-events:none;color:#14242b}
-.sea header,.sea #msg{color:#f2fbf8}
+.sea header{color:#f2fbf8}
 h1{font:400 clamp(28px,7vw,46px)/1.05 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0}
 header p{margin:5px 0 0;font-size:15px}
-#msg{position:absolute;inset:44% 16px auto;margin:0;text-align:center;font-weight:700;color:#14242b}
+canvas{transition:filter .15s}
+.busy canvas{filter:grayscale(1) brightness(.42)}
+#stage.busy header{opacity:.0}
+#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;padding:16px;color:#fff7e6;text-align:center;background:#14242b66}
+#lpic{width:min(220px,46vw);aspect-ratio:4/3;background:#cfc0a0 url(thumbs.jpg) 0 0/1000% 1000%;border-radius:5px;margin-bottom:12px}
+#lname{font:400 clamp(22px,6vw,32px)/1.2 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0}
+#lrow{display:flex;justify-content:space-between;gap:16px;width:min(300px,72vw);font-weight:700;font-size:17px;margin:12px 0 6px;font-variant-numeric:tabular-nums}
+#track{width:min(300px,72vw);height:10px;border-radius:5px;background:#fff7e633;overflow:hidden}
+#bar{height:100%;background:#ff8a5c;transform:scaleX(0);transform-origin:0 50%;transition:transform .12s linear}
+#load.bad #track{display:none}#load.bad #lrow{justify-content:center}
+#stage{container-type:size}@container(max-height:300px){#lpic{display:none}}@container(max-height:130px){#lname{display:none}#lrow{margin-top:0}}
+#retry{min-height:48px;margin-top:4px;padding:0 22px;border:0;border-radius:4px;background:#fff7e6;color:#14242b;font-weight:700}
+@media(prefers-reduced-motion:reduce){canvas,#bar{transition:none}}
 #dock{background:var(--panel);padding:10px 16px max(10px,env(safe-area-inset-bottom,0px))}
 #dock>div{max-width:920px;margin:auto}
 .nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin-bottom:8px!important}
@@ -50,14 +62,23 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 .grid b{display:block;font-size:15px;padding:0 8px}.grid span{display:block;padding:0 8px}
 @media(min-width:980px){body{grid-template-columns:372px minmax(0,1fr)}#pick{position:static;grid-row:1/3;border-right:1px solid var(--line)}#pick[hidden]{display:flex!important}#close,#open{display:none}.nav{grid-template-columns:1fr 1fr}#stage,#dock{grid-column:2}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>/* 本体のスクリプトを待たず、目録と最初の機体を先に取りに行く */
+{const i=location.hash.slice(1),u=`./p/${/^[a-z]+$/.test(i)&&i!=='still'?i:'rex'}.bin`;self.early={cat:fetch('./catalog.json'),[u]:fetch(u)};for(const k in early)early[k].catch(()=>{})}</script>
+<link rel="modulepreload" href="./app.js">
+<link rel="modulepreload" href="./anim.js">
+<link rel="modulepreload" href="./decals.js">
+<link rel="modulepreload" href="./model.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js" crossorigin>
 </head><body>
 <section id="pick" aria-label="機体の一覧" hidden>
 <div class="find"><input id="q" type="search" placeholder="名前・動物で検索" aria-label="名前・動物で検索" autocomplete="off"><button id="any">おまかせ</button><button id="close">閉じる</button></div>
 <nav id="cats" aria-label="分類"></nav><div id="list"></div>
 </section>
-<main id="stage"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
-<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p></header><p id="msg" role="status">モデルを読み込み中</p></main>
+<main id="stage" class="busy"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
+<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
 <section id="dock" aria-label="操作">
 <div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
 <div class="clips" id="clips"></div><div class="vars" id="vars" aria-label="動作の変化"></div>
