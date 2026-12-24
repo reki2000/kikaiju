@@ -2,7 +2,7 @@
 
 オリジナルデザインの機械獣100種の3Dモデルと、ブラウザで動かすビューア。形状は [sculta](https://github.com/wrong-nebula/sculta) で生成する。16動作×10変化のアニメーションと、自動で視点が切り替わるカメラ演出つき。
 
-- `docs/`: three.jsビューア。`docs/m/*.glb` が100種のモデル
+- `docs/`: three.jsビューア。`docs/m/*.glb` が100種のモデル（配布用）、`docs/p/*.bin` がビューアの読む軽量版
 - `scripts/*.sculta`: 100種のscultaスクリプト（Z-up、+X前方、メートル）
 - `src/species.py`: 種の定義（寸法・頭部・装備・配色）。1種はおおむね1〜2行
 - `src/plans.py`: 体型の生成器（二足・四足・這行・蛇・飛行・魚・節足・頭足）
@@ -26,6 +26,15 @@ export SCULTA=/path/to/sculta/target/release/sculta
 python3 src/all.py out docs/m          # 全種（numpyが必要）
 python3 src/all.py out docs/m lion     # 1種だけ
 ```
+
+続けて、ビューア用の軽量版を作り直す。`all.py` は `catalog.json` を書き換えるので、必ずこの後に実行する。
+
+```
+npm install
+npm run compact                          # docs/m/*.glb → docs/p/*.bin
+```
+
+軽量版は、標識の貼り付けと材質ごとの統合を済ませ、左右対称の部品を片側だけ持つ。転送量はgzip済みGLBの約3分の1。
 
 一覧のサムネイル `docs/thumbs.jpg` は `catalog.json` の並び順に10列で並べた画像。種を増減したら作り直す。
 
