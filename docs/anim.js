@@ -438,7 +438,7 @@ export class Rig{
    this.legs.forEach((l,i)=>{let lo,hi;if(l.sp){ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));lo=abs(l.la-l.lb)+.03;hi=l.la+l.lb-.01}
     else{const J=l.J,fy=footYaw(i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);if(uneven)ax.applyQuaternion(l.slope);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
     l.b[0].getWorldPosition(hw);this.actor.worldToLocal(hw);ax.sub(hw);const d=ax.length(),e_=d>hi?d-hi:d<lo?d-lo:0;if(e_){const w=abs(e_);X1+=ax.x/d*e_*w;Y1+=ax.y/d*e_*w;Z1+=ax.z/d*e_*w;W1+=w;big=max(big,w)}});
-   if(big<.004)break;b.root.position.x+=X1/W1;b.root.position.y=max(b.root.position.y+Y1/W1,this.pos0.root.y*.3);b.root.position.z+=Z1/W1;this.actor.updateMatrixWorld(true)}
+   if(big<.004)break;b.root.position.x+=X1/W1;b.root.position.y=max(b.root.position.y+Y1/W1,this.pos0.root.y*.3+g('ground'));b.root.position.z+=Z1/W1;this.actor.updateMatrixWorld(true)}
   this.legs.forEach((l,i)=>{
    if(l.sp){const[A,B,Fo]=l.b;if(p.tuck>.02){for(const o of l.b)o.quaternion.identity();return}ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));
      if(R.cls==='hover'){ax.sub(l.H).applyQuaternion(this.rel(A.parent,q3));A.getWorldPosition(hw);this.actor.worldToLocal(hw);ax.add(hw)}else{A.getWorldPosition(hw);this.actor.worldToLocal(hw)}

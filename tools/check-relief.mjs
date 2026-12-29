@@ -11,13 +11,13 @@ const surface=new T.Mesh(land.geometry);
 surface.rotation.x=-Math.PI/2;
 const ray=new T.Raycaster();
 ray.ray.direction.set(0,-1,0);
-for(const dx of [0,21.999,.005,-8.31]){
+for(const dx of [0,43.999,.005,-8.31]){
  land.advance(dx);
  surface.position.x=-land.offset;
  surface.scale.z=land.strength=.81;
  surface.updateMatrixWorld();
  for(const [x,z] of [[-9.17,.62],[2.05,-1.26],[.31,4.98],[18.7,-12.4]]){
-   ray.ray.origin.set(x,3,z);
+   ray.ray.origin.set(x,20,z);
    const y=ray.intersectObject(surface)[0].point.y;
    assert(Math.abs(land.height(x,z)-y)<.00001);
  }

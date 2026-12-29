@@ -70,7 +70,7 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 header,.sea header{color:white;text-shadow:0 1px 5px #101f27}
 header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,transparent)}
 #series{font-size:11px;letter-spacing:.16em;color:#ffe3a6}
-#caption{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;color:white;background:#0b1d24d9;padding:7px 16px;border-left:3px solid #ffca77;font-size:clamp(13px,1.55vw,18px);pointer-events:none}
+#caption,.oldLine{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;color:white;background:transparent;text-align:center;font-weight:700;text-shadow:0 2px 4px #000,0 0 8px #000,0 1px 2px #000;padding:7px 12px;font-size:clamp(15px,1.7vw,22px);pointer-events:none}
 .busy #caption,.tour .clips,.tour .vars{display:none}
 .tour #dock{padding-top:8px}
 @media(max-height:480px){#dock{max-height:42dvh;overflow-y:auto}#stage h1{font-size:22px}}
@@ -79,6 +79,7 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 #hike{border:1px solid var(--line);border-radius:5px;padding:5px 8px;background:var(--card);font-size:13px}
 #hike:disabled{opacity:.45}
 @media(max-width:480px){.habitat,.habitat label{gap:5px}.habitat select{width:88px}#hike{padding:5px 4px}}
+.dissolve{position:absolute;inset:0;pointer-events:none;z-index:1}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>/* 本体のスクリプトを待たず、目録と最初の機体を先に取りに行く */

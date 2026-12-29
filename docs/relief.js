@@ -1,7 +1,7 @@
 import * as T from 'three';
 
-// 22 m周期の地形を移動する。メッシュと接地判定で頂点・対角線を共有する。
-const period=22, cols=110, rows=120, step=period/cols, half=rows*step/2;
+// 44 m周期の地形を移動する。メッシュと接地判定で頂点・対角線を共有する。
+const period=44, cols=220, rows=180, step=period/cols, half=rows*step/2;
 const wrap=(x,n)=>((x%n)+n)%n;
 const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x));
 export class Relief {
@@ -9,14 +9,20 @@ export class Relief {
    const heights=this.heights=new Float32Array(cols*(rows+1));
    for(let j=0;j<=rows;j++)for(let i=0;i<cols;i++){
      const a=i*2*Math.PI/cols,z=j*step-half;
-     const ridge=.44*Math.sin(2*a+.37*z)+.19*Math.sin(4*a-.91*z)+
-       .11*Math.sin(7*a+1.37*z)+.045*Math.cos(12*a-z)+.09*Math.cos(2*z+a);
-     heights[j*cols+i]=ridge*Math.min(1,(half-Math.abs(z))/4);
+     // 谷底は歩ける勾配にし、両側は地層に沿った大きな岩稜にする。
+     const u=a+.09*Math.sin(.48*z+2*a);
+     const basin=1.26*Math.sin(u)+.48*Math.cos(2*u-.25*z)+.23*Math.sin(4*u+.36*z);
+     const flank=Math.max(0,Math.abs(z)-3);
+     const wall=flank*(.245+.115*Math.sin(2*a+.13*z)+.085*Math.cos(5*a-z*.19)
+       +.033*Math.sin(11*a+.48*z)+.012*Math.cos(21*a-z));
+     const fade=Math.min(1,(half-Math.abs(z))/7);
+     const strata=.14*Math.sin(6*u-.73*z)+.062*Math.cos(13*u+.8*z)+.024*Math.sin(25*a+1.6*z);
+     heights[j*cols+i]=(basin+wall+strata)*fade*fade*(3-2*fade);
    }
-   const geo=this.geometry=new T.PlaneGeometry(period*11,220,cols*11,rows+2);
+   const geo=this.geometry=new T.PlaneGeometry(period*5,220,cols*5,rows+2);
    const {position,uv}=geo.attributes;
-   for(let j=0;j<=rows+2;j++)for(let i=0;i<=cols*11;i++){
-     const n=j*(cols*11+1)+i,z=j===0?-110:j===rows+2?110:(j-1)*step-half;
+   for(let j=0;j<=rows+2;j++)for(let i=0;i<=cols*5;i++){
+     const n=j*(cols*5+1)+i,z=j===0?-110:j===rows+2?110:(j-1)*step-half;
      position.setY(n,-z);
      position.setZ(n,j&&j<=rows+1?heights[(j-1)*cols+i%cols]:0);
      uv.setXY(n,i*step/220,.5-z/220);
@@ -96,7 +102,8 @@ export function adapt(rig,pose,land,toe){
  }
  const shift=balance/load-mid/legs.length;
  const slope=clamp(Math.atan(dx/load),.32);
- p.ry=(p.ry||0)+level/load-.04*H*Math.abs(slope);
+ p.ground=level/load;
+ p.ry=(p.ry||0)+p.ground-.04*H*Math.abs(slope);
  p.rz=(p.rz||0)+clamp(shift*.62,H*.13);
  p.roll=(p.roll||0)+clamp(-dz/load*.55+shift/H*.22,.19);
  p.pitch=(p.pitch||0)+slope*(legs.length===2?-.38:.52);

@@ -5,13 +5,13 @@ import {sample,clipLen} from './anim.js';
 const stories={
  rex:['ridge','attack','岩場で先手を取る赤銅。俊敏な相手は横へかわす。','raptor'],
  horse:['plain','drink','岸辺で足を止め、少しずつ水を飲む。'],
- bison:['plain','herd','草原を渡る一団。後続は間隔を保って進む。','bull','rhino'],
+ bison:['plain','herd','バイソンの大群が、歩調をずらしながら草原を渡る。'],
  deer:['forest','graze','木漏れ日の下で、低い草を選んで食べる。'],
  wolf:['forest','greet','鼻先を近づけ、互いの様子をうかがう。','fox'],
  eagle:['ridge','walk','岩峰の間を滑空し、谷を見渡す。'],
  dolphin:['sea','herd','潮の流れに沿って、仲間と並んで泳ぐ。','orca','ichthyo'],
  lion:['plain','greet','草地の境で向かい合い、小さく首を傾ける。','tiger'],
- trike:['plain','herd','角を前に向け、重い足取りで平原を進む。','styraco','proto'],
+ trike:['plain','herd','同じ三本角の仲間が集まり、平原を渡る。'],
  raptor:['ridge','evade','迫る顎を引きつけ、身をひるがえす。','allo'],
  gazelle:['plain','graze','見晴らしのよい草地で新芽をついばむ。'],
  hippo:['forest','drink','浅瀬に口を寄せて水分を補う。']
@@ -136,12 +136,27 @@ export function action(k,t,m){
    const u=clamp(Math.min(t,5-t)*1.25),a=u*u*(3-2*u);
    const p=sample('feed',t*1.2,I,1);
    p.neck=0;p.dip=-(m.dip??.7)*a+.035*a*Math.sin(t*5);p.head=(m.id==='horse'?.95:.7)*a;
+   if(k==='drink'){
+     // 手前の前脚を先に踏み出し、反対側の後脚を引いて首の重みを受ける。
+     const H=I.ref;
+     I.legs.forEach((leg,i)=>{
+       const right=leg.b[0].endsWith('_r'),lead=right===leg.front;
+       const phase=clamp((Math.min(t,5-t)-(lead?0:.24))/.55);
+       const plant=phase*phase*(3-2*phase);
+       p['x'+i]=H*plant*(leg.front?(right?.38:-.025):(right?.055:-.22));
+       p['z'+i]=H*plant*(right?1:-1)*(leg.front?.115:.05);
+       p['q'+i]=plant*(right?-.13:.065);
+       p['y'+i]=H*.075*Math.sin(Math.PI*phase);
+     });
+     p.rz=.056*H*a;p.roll=(.055+.012*Math.sin(t*4))*a;
+     p.ry=(p.ry||0)-H*.045*a;
+   }
    p.jaw=a*(k==='drink'?.09:.28)*(.5+.5*Math.sin(t*8));
    return p;
  }
  return sample(clipFor(k),t,I);
 }
-function muzzle(m){
+export function muzzle(m){
  const [x,,z]=m.info.bones.head[1],p=m.info.mouth;
  return m.rig.b.head.localToWorld(new T.Vector3(p[0]-x,p[2]-z,0));
 }
@@ -152,7 +167,25 @@ export function props(scene){
    const a=(i-1)*Math.PI/30,r=1+.085*Math.sin(5*a)+.044*Math.cos(9*a);
    edge.setXY(i,Math.cos(a)*r,Math.sin(a)*r);
  }
- pool.rotation.x=-Math.PI/2;
+ pool.rotation.x=-Math.PI/2;pool.receiveShadow=true;
+ const bank=new T.Group(),pebbles=new T.InstancedMesh(new T.DodecahedronGeometry(),new T.MeshStandardMaterial({roughness:1}),152);
+ const reeds=new T.InstancedMesh(new T.ConeGeometry(1,1,4),new T.MeshStandardMaterial(),260);
+ const o=new T.Object3D();
+ for(const mesh of [pebbles,reeds]){
+   const reed=mesh===reeds;
+   for(let i=0;i<mesh.count;i++){
+     const a=reed?Math.sin(Math.floor(i/13)*13)*1.86+.14*Math.sin(i):i*2.4;
+     const r=1+.085*Math.sin(5*a)+.044*Math.cos(9*a)+.044*Math.sin(i*4.84);
+     const h=(reed?.34:.088)*(1+.66*Math.sin(11*i));
+     o.position.set(3.3*r*Math.cos(a),reed?h*.41:.045,-2.4*r*Math.sin(a));
+     o.rotation.set(Math.sin(i)*.39,i,Math.cos(i*3)*.47);
+     o.scale.set(reed?.019:h*1.6,h,reed?.021:h*1.25);
+     o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+     mesh.setColorAt(i,new T.Color(reed?0x91943d:0x8a7860).multiplyScalar(.68+.52*Math.abs(Math.sin(i))));
+   }
+   bank.add(mesh);
+ }
+ scene.add(bank);
  const ring=new T.Mesh(new T.RingGeometry(.96,1,48),new T.MeshBasicMaterial({color:0xc3ffff,transparent:true,side:T.DoubleSide}));
  ring.rotation.x=-Math.PI/2;
  const leaves=new T.Group(),blade=new T.ConeGeometry(.06,1,4);
@@ -162,7 +195,7 @@ export function props(scene){
    b.rotation.z=Math.cos(j)*.77;b.rotation.x=Math.sin(j)*.55;leaves.add(b);
  }
  scene.add(leaves,pool,ring);
- const clear=()=>{leaves.visible=ring.visible=pool.visible=false};
+ const clear=()=>{bank.visible=leaves.visible=ring.visible=pool.visible=false};
  clear();
  return {clear,place(k,m){
    clear();if(!['drink','graze'].includes(k))return;
@@ -177,6 +210,7 @@ export function props(scene){
    m.dip=dip;
    if(k==='drink'){
      pool.visible=true;pool.scale.set(3.3,2.4,1);pool.position.set(pt.x+2.18,.067,pt.z);
+     bank.visible=true;bank.position.set(pool.position.x,0,pt.z);
      ring.position.set(pt.x,.076,pt.z);
    }else{leaves.visible=true;leaves.position.set(pt.x,0,pt.z)}
  },step(t){

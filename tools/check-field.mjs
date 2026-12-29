@@ -30,6 +30,13 @@ for(const [i,M] of list.entries()){
      const pos=bones.head.localToWorld(new T.Vector3(q[0]-x,q[2]-z,0));
      assert(pos.y>=0&&pos.y<(k==='drink'?.25:.5),M.id+' '+pos.y);
    }
+   if(t===2&&k==='drink'){
+     const feet=info.legs.map((l,i)=>({front:l.front,x:p['x'+i]}));
+     for(const front of [true,false]){
+       const [left,right]=feet.filter(f=>!!f.front===front);
+       assert(Math.abs(left.x-right.x)>.15*info.ref,M.id+' stance');
+     }
+   }
    if(t===2&&M.id==='rex'){
      assert(bones.arm1_l.quaternion.angleTo(bones.arm1_r.quaternion)>.1);
      const foot=bones[info.legs[0].b.at(-1)],initial=foot.getWorldQuaternion(new T.Quaternion());
