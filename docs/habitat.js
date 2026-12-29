@@ -96,6 +96,11 @@ export function landscape(scene,ground,mesas,rocks,sky){
      }
      for(const r of rocks)r.position.z=Math.sign(r.userData.z)*(width+Math.abs(r.userData.z)-3+r.scale.x*1.5);
    },
+   prepare(k){
+     if(['plain','forest','ridge'].includes(k)&&!layers[k]){
+       create(k);layers[k].visible=false;
+     }
+   },
    show(k,ref){
      land=k==='ridge'&&ref?(relief??=new Relief()):null;
      if(land)land.strength=Math.min(1.35,ref*.48);
@@ -103,7 +108,7 @@ export function landscape(scene,ground,mesas,rocks,sky){
      ground.scale.z=land?.strength||1;
      ground.position.x=-(land?.offset||0);
      if(active)active.visible=false;
-     if(['plain','forest','ridge'].includes(k)&&!layers[k])create(k);
+     this.prepare(k);
      active=layers[k];if(active)active.visible=true;
      if(active?.userData.place)active.userData.near.position.x=ground.position.x;
      mesas.forEach(m=>m.visible=k==='land');

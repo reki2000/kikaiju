@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as T from 'three';
 import {open} from '../docs/model.js';
 import {Rig} from '../docs/anim.js';
-import {story,itinerary,action,props} from '../docs/field.js';
+import {story,itinerary,action,props,DURATION,FADE} from '../docs/field.js';
 
 globalThis.self??=globalThis;
 const list=JSON.parse(fs.readFileSync('docs/catalog.json')).m;
@@ -21,7 +21,16 @@ for(const [i,M] of list.entries()){
  const [,k,line,...ids]=story(M);
  assert(line&&ids.every(id=>order.includes(id)&&id!==M.id));
  objects.place(k,m);
- for(const t of [0,.75,1.5,2,3.4,4.9]){
+ for(const start of [0,DURATION]){
+   const poses=[.2,.55,.85].map(f=>{
+     const t=start+FADE*f;
+     m.rig.apply(action(k,t,m),t,m.x);
+     return Object.values(bones).flatMap(b=>b.matrixWorld.elements);
+   });
+   assert(poses[0].some((v,i)=>Math.abs(v-poses[1][i])>1e-5||Math.abs(v-poses[2][i])>1e-5),
+     M.id+' stopped during fade at '+start);
+ }
+ for(const t of [0,.75,1.5,2,3.4,4.9,DURATION,DURATION+FADE]){
    const p=action(k,t,m);
    m.rig.apply(p,t,m.x);
    for(const bone of Object.values(bones))assert(bone.matrixWorld.elements.every(Number.isFinite),M.id+' '+bone.name);

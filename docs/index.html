@@ -80,6 +80,16 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 #hike:disabled{opacity:.45}
 @media(max-width:480px){.habitat,.habitat label{gap:5px}.habitat select{width:88px}#hike{padding:5px 4px}}
 .dissolve{position:absolute;inset:0;pointer-events:none;z-index:1}
+#readLore{position:absolute;right:12px;top:10px;z-index:2;background:#122629ad;color:white;border:1px solid #ffffff70;border-radius:6px;padding:6px 10px;font-size:13px}
+#lore{width:min(92vw,640px);max-height:84dvh;background:var(--panel);color:var(--ink);border:0;padding:0;border-radius:12px}
+#lore::backdrop{background:#061617b8}
+#lore form{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 5%;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px}
+#lore button{background:var(--sel);color:var(--selink);border:0;border-radius:6px;padding:8px 14px}
+#lore article{padding:0 6% 5%;line-height:1.9}
+#lore h2{font-size:clamp(18px,4vw,25px)}
+#lore h3{margin:1.6em 0 .3em;color:var(--hot)}
+#lore p{margin:.65em 0}
+@container(max-width:520px){#readLore{top:5px;right:6px;font-size:12px;padding:4px 8px}header h1{font-size:clamp(19px,5.8cqw,30px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>/* 本体のスクリプトを待たず、目録と最初の機体を先に取りに行く */
@@ -98,7 +108,7 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 <nav id="cats" aria-label="分類"></nav><div id="list"></div>
 </section>
 <main id="stage" class="busy"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
-<div id="caption" hidden></div><header><strong id="series">機械獣生態紀行　/　FIELD NOTES</strong><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
+<button id="readLore" aria-haspopup="dialog">観察手帳</button><div id="caption" hidden></div><header><strong id="series">機械獣生態紀行　/　FIELD NOTES</strong><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
 <section id="dock" aria-label="操作">
 <div class="habitat"><select id="land" aria-label="背景"><option value="auto">背景・自動</option><option value="plain">草原</option><option value="forest">森林</option><option value="ridge">岩山</option><option value="land">乾湖</option><option value="sea">海中</option></select><button id="hike" disabled>岩場を歩く</button><label>足先 <input type="range" min="-15" max="25" value="7" id="toe"><output id="angle">7°</output></label></div>
 <div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
@@ -107,4 +117,26 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 <div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="cine">ドローン</label><label><input type="checkbox" id="fixed">固定</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
 </section>
 <script type="module" src="./app.js"></script>
+<dialog id="lore" aria-labelledby="loreTitle">
+<form method="dialog"><span>機械獣生態紀行　／　観察手帳</span><button autofocus>閉じる</button></form>
+<article>
+<h2 id="loreTitle">鉄の獣は、なぜ水を飲むのか</h2>
+<p>夜明けの河原で、ウマ型の天駆が水を飲んでいる。しばらくすると、首の付け根から白い霧が噴き出した。昨日あれほど走った一頭だけが、まだ岸を離れない。</p>
+<h3>水を飲むほど、遠くへ走れる</h3>
+<p>関節を動かすたびに、駆動器と蓄電器には熱がたまる。普段は体内の冷却水を循環させ、背中の放熱板で冷やす。全力で駆けるとそれだけでは追いつかず、水を霧にして熱を逃がす。天駆は今、昨日の疾走で失った水を補っている。</p>
+<p>口に含んだ水は、頬のフィルターを通って冷却槽に入る。最初のひと口だけは鼻先から吐き出す。夜のあいだに吸い込んだ砂を洗い流すためだ。</p>
+<h3>胃の中に、小さな発電所がある</h3>
+<p>シカ型の枝角は、朝露のついた若草を好む。腹の中には、草の繊維を分解する微生物のすむ温かい発酵槽がある。そこでできた燃料を燃料電池に送り、休んでいる間にも少しずつ電気を蓄える。消化しきれない丈夫な繊維は、関節を砂から守るパッキンに編み直す。</p>
+<p>この仕組みには時間がかかる。だから食後の群れはよく眠る。見張りの一頭が起きている間、ほかの個体の腹からは、かすかな泡のはじける音がする。</p>
+<h3>狩人が狙うのは腹より腰</h3>
+<p>ティラノサウルス型の赤銅には、重い発酵槽がない。狙いは草食機が腰に蓄えた燃料の袋だ。運よく一袋を引き抜ければ、獲物を追うのをやめる。腰の装甲に大きな歯形を残したまま、何年も群れを率いる古いバイソンがいる。</p>
+<h3>どうして動物に似ているのか</h3>
+<p>かつてこの大陸に、人が荒れ地を森に戻すための自動工場を残した。最初の機械獣は、種を運び、泥を掘り、水路を開く作業機だった。人が去っても、谷底の工場は今も動いている。獣たちはそこを巣にしている。</p>
+<p>巣へ戻った個体は、すり減った部品と一年分の走行記録を渡す。工場は、どこで転んだか、どの脚が折れたかを次の世代の設計に反映する。泥地では幅広い足、岩場では独立して曲がる爪、急旋回の多い狩人には長い尾が残った。「ウマ」も「恐竜」も、その姿を見た観察者が後から付けた名前だ。</p>
+<h3>群れが覚えている道</h3>
+<p>秋になると、バイソンの群れは草の豊かな平原を離れ、鉄分の多い赤土の谷へ向かう。巣で次の世代の骨格を作るには、金属がいる。古い個体は安全な渡り場を知り、若い個体は空いた荷室に鉱石を積む。群れの歩みが遅いのは、いちばん重い一頭に合わせるからだ。</p>
+<p>道で出会った二頭が鼻先を寄せるのは、近距離通信で水場の位置と時刻を交換するためだ。ときには、違う種どうしでも挨拶を交わす。</p>
+<h3>海の中では</h3>
+<p>海の機械獣は海水を外側の熱交換器に通す。塩が内部に入らないよう、冷却水の回路は閉じている。マンタ型は海中を漂う藻を濾し取り、イルカ型は小魚の油を燃料にする。長い旅では潮に乗り、先頭を交代して、群れの電力を節約する。</p>
+</article></dialog>
 </body></html>

@@ -1,20 +1,22 @@
 import * as T from 'three';
-import {sample,clipLen} from './anim.js';
+import {sample,clipLen,mixPose} from './anim.js';
+
+export const DURATION=6,FADE=.72;
 
 // 冒頭で行動の異なる機体を巡り、残りは図鑑順で一巡する。
 const stories={
- rex:['ridge','attack','岩場で先手を取る赤銅。俊敏な相手は横へかわす。','raptor'],
- horse:['plain','drink','岸辺で足を止め、少しずつ水を飲む。'],
- bison:['plain','herd','バイソンの大群が、歩調をずらしながら草原を渡る。'],
- deer:['forest','graze','木漏れ日の下で、低い草を選んで食べる。'],
- wolf:['forest','greet','鼻先を近づけ、互いの様子をうかがう。','fox'],
+ rex:['ridge','attack','赤銅の狙いは、相手の腰にある燃料袋だ。','raptor'],
+ horse:['plain','drink','昨日の疾走で霧にして失った冷却水を補う。'],
+ bison:['plain','herd','新しい骨格の材料を求め、群れは赤土の谷へ向かう。'],
+ deer:['forest','graze','若草は腹の発酵槽で、ゆっくり燃料に変わる。'],
+ wolf:['forest','greet','鼻先を寄せ、最後に見た水場の位置を交換する。','fox'],
  eagle:['ridge','walk','岩峰の間を滑空し、谷を見渡す。'],
- dolphin:['sea','herd','潮の流れに沿って、仲間と並んで泳ぐ。','orca','ichthyo'],
+ dolphin:['sea','herd','潮に乗って泳ぎ、長旅に必要な電力を節約する。','orca','ichthyo'],
  lion:['plain','greet','草地の境で向かい合い、小さく首を傾ける。','tiger'],
  trike:['plain','herd','同じ三本角の仲間が集まり、平原を渡る。'],
  raptor:['ridge','evade','迫る顎を引きつけ、身をひるがえす。','allo'],
- gazelle:['plain','graze','見晴らしのよい草地で新芽をついばむ。'],
- hippo:['forest','drink','浅瀬に口を寄せて水分を補う。']
+ gazelle:['plain','graze','草の丈夫な繊維は、関節を砂から守る部品になる。'],
+ hippo:['forest','drink','最初のひと口で、頬のフィルターの泥を洗う。']
 };
 export function itinerary(list){
  return [...Object.keys(stories),...list.map(m=>m.id).filter(id=>!stories[id])];
@@ -72,7 +74,7 @@ const notes={
  "sperm": "深く潜るために、大きな頭と太い胴を持つ。",
  "marlin": "槍のような口先から尾まで、細い流線形が続く。",
  "angler": "暗い海で頼りになるのは、頭上の小さな明かりだ。",
- "manta": "幅の広い胸びれが、水を押す翼になる。",
+ "manta": "胸びれを広げて進みながら、海中の藻を濾し取る。",
  "plesio": "四枚のひれで姿勢を保ち、長い首で獲物を追う。",
  "mosa": "大きな顎を先頭に、太い尾で水をかく。",
  "ichthyo": "細い口先で、小魚の群れの中から一匹を狙う。",
@@ -125,7 +127,9 @@ export function action(k,t,m){
    const u=clamp((t-(k==='attack'?.65:1.22))/3.7);
    const p=sample(k,u*clipLen(k,I,1),I,1);
    if(k==='evade')p.rz=(p.rz||0)-I.ref*.75*Math.sin(u*Math.PI);
-   return p;
+   const wait=k==='attack'?.65:1.22;
+   const resting=Math.max(clamp((wait-t)/.4),clamp((u-.86)/.14));
+   return mixPose(p,sample('idle',t,I),resting);
  }
  if(k==='greet'){
    const p=sample('idle',t,I);
@@ -133,6 +137,7 @@ export function action(k,t,m){
    return p;
  }
  if(k==='drink'||k==='graze'){
+   t*=5/(DURATION+FADE);
    const u=clamp(Math.min(t,5-t)*1.25),a=u*u*(3-2*u);
    const p=sample('feed',t*1.2,I,1);
    p.neck=0;p.dip=-(m.dip??.7)*a+.035*a*Math.sin(t*5);p.head=(m.id==='horse'?.95:.7)*a;
@@ -215,7 +220,7 @@ export function props(scene){
    }else{leaves.visible=true;leaves.position.set(pt.x,0,pt.z)}
  },step(t){
    if(pool.visible){
-     const f=t%1;ring.visible=t>.85&&t<4.4;ring.scale.setScalar(.12+f*.83);ring.material.opacity=.7*(1-f);
+     const f=t%1;ring.visible=t>1.1&&t<DURATION;ring.scale.setScalar(.12+f*.83);ring.material.opacity=.7*(1-f);
    }
    if(leaves.visible)leaves.scale.y=.85-.08*t+.04*Math.sin(t*8);
  }};
