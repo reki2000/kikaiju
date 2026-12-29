@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>機械獣図鑑100</title>
+<title>機械獣生態紀行 ｜ 機械獣図鑑100</title>
 <meta name="claude:search" content="オリジナルの機械獣100種を選んで動かす3Dビューア図鑑。二足恐竜、四足恐竜、猛獣、草食獣、小型獣、鳥・翼竜、爬虫・両生、海・古生代、昆虫・節足の9分類からサムネイルや検索で選び、16動作それぞれ10通りの変化を再生する。装甲を外した内部骨格も見られる。Robot animal, mecha dinosaur and mech beast 3D model gallery.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
@@ -38,7 +38,7 @@ canvas{transition:filter .15s}
 .nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin-bottom:8px!important}
 .nav button{min-height:48px;border:0;border-radius:4px;background:var(--sel);color:var(--selink);font-weight:700}
 .nav svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:3}
-.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px auto!important}.mode button{min-height:44px;font-weight:700;background:none;color:inherit;border:1px solid var(--line);border-radius:4px}
+.mode{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px auto!important}.mode button{min-height:44px;font-weight:700;background:none;color:inherit;border:1px solid var(--line);border-radius:4px}
 #act{font-weight:700;min-height:1.5em}
 .clips{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,44px);grid-auto-columns:minmax(76px,1fr);gap:6px;overflow-x:auto;scrollbar-width:none;}
 .clips button{border:1px solid var(--line);border-radius:4px;background:none;font-weight:700;font-size:15px;padding:0 4px;white-space:nowrap}
@@ -64,6 +64,18 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 .grid i{display:block;aspect-ratio:4/3;background:#cfc0a0 url(thumbs.jpg) 0 0/1000% 1000%;margin-bottom:6px;width:100%;flex:none}
 .grid b{display:block;font-size:15px;padding:0 8px}.grid span{display:block;padding:0 8px}
 @media(min-width:980px){body{grid-template-columns:372px minmax(0,1fr)}#pick{position:static;grid-row:1/3;border-right:1px solid var(--line)}#pick[hidden]{display:flex!important}#close,#open{display:none}.nav{grid-template-columns:1fr 1fr}#stage,#dock{grid-column:2}}
+.habitat,.habitat label{display:flex;align-items:center;gap:12px;flex:1}
+.habitat{padding-bottom:6px;font-size:14px}.habitat select{padding:5px;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:5px}
+#toe{flex:1}#angle{width:36px}
+header,.sea header{color:white;text-shadow:0 1px 5px #101f27}
+header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,transparent)}
+#series{font-size:11px;letter-spacing:.16em;color:#ffe3a6}
+#caption{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;color:white;background:#0b1d24d9;padding:7px 16px;border-left:3px solid #ffca77;font-size:clamp(13px,1.55vw,18px);pointer-events:none}
+.busy #caption,.tour .clips,.tour .vars{display:none}
+.tour #dock{padding-top:8px}
+@media(max-height:480px){#dock{max-height:42dvh;overflow-y:auto}#stage h1{font-size:22px}}
+@media(max-width:620px),(max-height:690px){.mode button{font-size:13px;padding:0}.opts{gap:0 9px;font-size:12px}.opts label{min-height:32px}#dock{padding:5px 8px}header p{font-size:12px}}
+@container(max-height:300px){header p,#series{display:none}header{padding:4px 10px}#caption{bottom:2%;padding:3px 7px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>/* 本体のスクリプトを待たず、目録と最初の機体を先に取りに行く */
@@ -82,12 +94,13 @@ input{accent-color:var(--hot)}input[type=checkbox]{width:20px;height:20px}#speed
 <nav id="cats" aria-label="分類"></nav><div id="list"></div>
 </section>
 <main id="stage" class="busy"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
-<header><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
+<div id="caption" hidden></div><header><strong id="series">機械獣生態紀行　/　FIELD NOTES</strong><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
 <section id="dock" aria-label="操作">
+<div class="habitat"><select id="land" aria-label="背景"><option value="auto">背景・自動</option><option value="plain">草原</option><option value="forest">森林</option><option value="ridge">岩山</option><option value="land">乾湖</option><option value="sea">海中</option></select><label>足先 <input type="range" min="-15" max="25" value="7" id="toe"><output id="angle">7°</output></label></div>
 <div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
-<div class="mode" id="mode" role="group" aria-label="動かし方"><button data-m="scene" aria-pressed="false">シナリオ</button><button data-m="random" aria-pressed="false">ランダム</button><button data-m="hand" aria-pressed="true">手動</button></div>
+<div class="mode" id="mode" role="group" aria-label="動かし方"><button data-m="tour" aria-pressed="false">生態紀行</button><button data-m="scene" aria-pressed="false">シナリオ</button><button data-m="random" aria-pressed="false">ランダム</button><button data-m="hand" aria-pressed="true">手動</button></div>
 <div class="clips" id="clips"></div><div class="vars" id="vars" aria-label="動作の変化"></div>
-<div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="cine">カメラ演出</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
+<div class="opts"><label><input type="checkbox" id="bare">装甲を外す</label><label><input type="checkbox" id="cine">ドローン</label><label><input type="checkbox" id="fixed">固定</label><label for="speed">速度<input type="range" id="speed" min="0" max="1.5" step="0.05" value="1"></label></div>
 </section>
 <script type="module" src="./app.js"></script>
 </body></html>

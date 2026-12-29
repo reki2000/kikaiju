@@ -248,7 +248,17 @@ def head(m,P,par,L,W,H,kind="wolf",ex="",teeth_=1,eye=.42,jaw=True):
     else:
         m.add("head","armor",sk(1,ts)+f" | cut({prism(e,-W*3,W*3)})"+vc); m.add("head","frame",sk(.82,ts)); m.add("head","glow",plate(inset(e,H*.02),w*W*.8,W*.14,H*.012),True)
         m.add("head","armor2",plate([(X(eye)-el*2.2,ez+H*.24),(X(eye)-el*.6,ez+H*.42),(X(eye)+el*1.1,ez+H*.16),(X(eye)+el*1.5,ez-H*.04),(X(eye)+el*.7,ez+H*.06),(X(eye)-el,ez+H*.2)],w*W*.86,W*.24,H*.03),True)
-    for i in range(3): m.add("head","heat",plate([(X(.09)+i*el*.4,Zc+H*.32),(X(.09)+i*el*.4+el*.18,Zc+H*.32),(X(.09)+i*el*.4+el*.18,Zc),(X(.09)+i*el*.4,Zc)],f(.12)[0]*W*.8,W*.12,H*.008),True)
+    # 吸気スリットの向きと奥行きは顎の形と額の幅に合わせる
+    rake={"cat":-.07,"theropod":.06,"bird":-.045,"wolf":-.06,"bull":.035}.get(kind,0)
+    count=max(2,min(6,round(2+W/H+L/H*.55)))
+    for i in range(count):
+        u=.072+i*.109/count
+        depth=H*(.18+.11*(1-i/count if rake<0 else i/count))
+        y=f(u)[0]*W*.81
+        m.add("head","heat" if i%2==0 else "steel",
+              plate([(X(u),Zc+depth),(X(u+.05/count),Zc+depth),
+                     (X(u+.05/count+rake),Zc),(X(u+rake),Zc)],y,W*.14,H*.003),True)
+
     run(m,"head",[(X(.0),W*.72,Zc+H*.1),(X(.18),W*1.18,Zc+H*.02),(X(.34),f(.34)[0]*W*1.12,Zc-H*.08),(X(.56),f(.56)[0]*W*.98,Zc-H*.12)],H*.055)
     for i,q in enumerate((.0,.055,.11)): m.add("head","lens" if i else "glow",aim(f"cyl({n(H*(.075-.012*i))},{n(W*.1)},segs=12)",(X(eye+.12+q),f(eye+.12+q)[0]*W*1.0,Zc+H*.02),(.25,1,.1)),True); m.add("head","frame",aim(f"pipe({n(H*(.1-.012*i))},{n(H*(.075-.012*i))},{n(W*.12)},segs=12)",(X(eye+.12+q),f(eye+.12+q)[0]*W*1.0,Zc+H*.02),(.25,1,.1)),True)
     m.rig["eye"]=[X(eye)+el,0,ez]; m.rig["mouth"]=[X(1),0,Zc+bot]
@@ -336,11 +346,13 @@ def head(m,P,par,L,W,H,kind="wolf",ex="",teeth_=1,eye=.42,jaw=True):
                 h=R*(.9 if q=="spikefrill" and 0<i<K-1 else .2); m.add("head","armorF",fr(f"cone({n(h*.13+R*.03)},{n(R*.01)},{n(h)},segs=6) | rot(0,90,0) | rot(0,0,{n(math.degrees(u))}) | move({n(math.cos(u)*(R+h*.42))},{n(math.sin(u)*(R+h*.42))},{n(R*.05)})"))
         if q=="parrot": m.add("head","fang",hull([(X(.88),oct8(W*.44,H*.3)),(X(1.04),oct8(W*.26,H*.26)),(X(1.14),oct8(W*.05,H*.07))])+f" | move(0,0,{n(Zc-H*.05)})")
         if q=="mane":
-            K=11
-            for rr,(rad,sz) in enumerate(((1.0,1.0),(1.15,1.25))):
-                for i in range(K):
-                    a=math.radians(-55+290*i/(K-1)); y,z=math.cos(a),math.sin(a); s=H*1.15*sz
-                    m.add("head","armor2" if (i+rr)%2 else "armor",f"{fin([(s*.12,0),(-s*.28,s*.95),(-s*.6,s*.9),(-s*.34,0)],H*.34,H*.1)} | rot({n(math.degrees(a)-90)},0,0) | move({n(X(.06)-rr*H*.35)},{n(y*W*.72*rad)},{n(Zc+H*.2+z*H*.62*rad)})")
+            # 頬から肩に沿う段違いの装甲。下段ほど低く、根元を重ねる。
+            for i,(z,reach,slope) in enumerate(((.88,.72,.32),(.55,1.03,.05),(.21,.94,-.26),(-.12,.68,-.55))):
+                y=W*(.66+.105*i)
+                outline=[(X(.27),Zc+H*z),(X(-reach*.6),Zc+H*(z+slope+.19)),
+                         (X(-reach),Zc+H*(z+slope)),(X(-.12),Zc+H*(z-.41)),(X(.16),Zc+H*(z-.32))]
+                m.add("head","armor2" if i%2 else "armor",plate(outline,y,W*.27,H*.035),True)
+                m.add("head","steel",rod((X(.07),y+W*.27,Zc+H*(z-.14)),(X(-reach*.7),y+W*.27,Zc+H*(z+slope)),H*.025,6),True)
         if q=="whisk": 
             for i in range(3): m.add("head","steel",rod((X(.86),W*.3,Zc+H*(.05-i*.08)),(X(.8),W*(1.7-i*.1),Zc+H*(.3-i*.28)),H*.018,6),True)
         if q=="incisor": m.add("head","fang",f"box({n(L*.05)},{n(W*.24)},{n(H*.5)}) | move({n(X(.95))},0,{n(Zc-H*.45)})")
@@ -786,6 +798,12 @@ def bug(m,T,th,ab,hd,legs,lr,H,claws=None,horn_=None,ant=0,wings=None,tailarc=0,
     if eyes:
         s=dh*.42*eyes; p=(Ph[0]+lh*.55,wh*.86,Ph[1]+dh*.35); m.add("head","frame",aim(f"cyl({n(s*1.15)},{n(s*.5)},segs=16)",p,(.5,1,.4)),True); m.add("head","glow",f"sphere({n(s)},segs=14,rings=8) | scale(1,.7,1) | move({n(p[0])},{n(p[1])},{n(p[2])})",True)
     if can: canopy(m,"head" if can==1 else "root",*((Ph[0]+lh*.02,Ph[0]+lh*.7,Ph[1]+dh*.72,wh*.62,dh*.72) if can==1 else (B.x(.5),B.x(1.02),z+D*.86,W*.46,D*.7)))
+    if eyes:
+        # 複眼の保護枠
+        facets=5 if wings else 3
+        for j in range(facets):
+            a=.4+j*2.3/(facets-1)
+            m.add("head","steel",rod((p[0]+s*math.cos(a),p[1],p[2]+s*math.sin(a)),(p[0]+s*.72*math.cos(a),p[1]+s*.52,p[2]+s*.72*math.sin(a)),s*.065,6),True)
     m.rig["eye"]=[Ph[0]+lh,0,Ph[1]+dh*.3]; m.rig["mouth"]=[Ph[0]+lh*1.2,0,Ph[1]]; decal(m,"head","hot",(Ph[0]+lh*.35,wh*.8,Ph[1]+dh*.7),(0,1,1),dh*.6); mark(m,"vents","head",(Ph[0]+lh*.9,wh*.4,Ph[1]+dh*.2),(.7,.7,.2),k="st",r=round(dh*.12,3))
     if mand:
         q=mand; m.bone("mand_l",(Ph[0]+lh*.85,Ph[1]-dh*.05),"head",wh*.42); m.rig["mand"]=["mand_l","mand_r"]; Y=wh*.42; X0=Ph[0]+lh*.85; Zm=Ph[1]-dh*.05
@@ -825,4 +843,9 @@ def tentacles(m,par,C,R,N,L,r,segs=6,dirx=1,spread=.35,ring=(0,360),pre="tn",mat
         a=math.radians(lerp(ring[0],ring[1],(i+.5)/N)); y,z=math.cos(a),math.sin(a); P=(C[0],C[1]+y*R,C[2]+z*R); ch=[]
         for s in range(segs):
             t=1/segs*L; w=spread*(1.2-s/segs*1.6); v=(dirx,y*w,z*w); l=math.sqrt(sum(c*c for c in v)); Q=tuple(P[j]+v[j]/l*t for j in range(3)); b=f"{pre}{i}s{s}"; m.bones[b]=(par if s==0 else ch[-1],P); q=lerp(r,r*.25,s/segs); q2=lerp(r,r*.25,(s+1)/segs); seg3(m,b,P,Q,q,q2,mat if (s+i)%2 else "armor2"); ch.append(b); P=Q
+            if m.name in ("ammo","octo","squid"):
+                axis=(w*dirx,-y,-z)
+                for u in ((.32,.72) if m.name=="octo" else (.55,)):
+                    center=tuple(Q[j]-(1-u)*t*v[j]/l+axis[j]*q*.8/l for j in range(3))
+                    m.add(b,"steel",aim(f"pipe({n(q*.47)},{n(q*.28)},{n(q*.46)},segs=9)",center,axis))
         m.add(ch[-1],"fang",aim(f"cone({n(r*.24)},{n(r*.02)},{n(r*1.4)},segs=7)",tuple(P[j]+v[j]/l*r*.6 for j in range(3)),v)); m.rig["tent"].append(ch)

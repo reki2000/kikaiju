@@ -388,17 +388,25 @@ export class Rig{
  air(l,p,i){const c=p.tuck,[h,kn,an,ft]=l.b;h.quaternion.setFromAxisAngle(Z,(l.front?.5:.35)*c);kn.quaternion.setFromAxisAngle(Z,(l.front?.75:-.8)*c);an.quaternion.setFromAxisAngle(Z,(l.front?-.5:.6)*c);ft.quaternion.setFromAxisAngle(Z,-.5*c)}
  apply(p,t,x={}){
   const g=(n,d=0)=>p[n]||d,b=this.b,R=this.rig,sea=R.cls==='swim',sn=R.cls==='snake';
+  const footYaw=i=>g('q'+i)+(R.legs[i].b[0].endsWith('_l')?1:-1)*(x.toe||0);
   b.root.position.copy(this.pos0.root).add(v.set(g('rx'),g('ry'),g('rz')));const sp0=sn&&abs(g('pitch'))<1.1?g('pitch'):0;this.rot('root',g('pitch')-sp0,g('yaw'),g('roll')*(sn&&abs(g('roll'))<1.1?.35:1));if(sn)b.root.position.y=max(b.root.position.y,this.pos0.root.y); // ヘビは胴を地面に付けたまま首で傾ける
   
   const cw=R.cls==='crawl',wq=cw?.45:R.wk||(R.waist?1.45:1),wy=cw?.32:R.wk||(R.waist?2.1:1);this.rot('chest',g('chest')*wq,g('chestY')*wy,-g('hipsR')*(R.waist&&!cw?.8:0));if(b.hips)this.rot('hips',g('hips')*wq,g('hipsY')*wy,g('hipsR')*wy);
-  const Nn=(R.neck||[]).length,nk=Nn?1.1/Nn:0;for(let i=0;i<Nn;i++){const n=R.neck[i];if(n!=='chest')this.rot(n,(g('neck')+sp0)*nk*(sn?2.2*(1-i/Nn*1.4):1),g('neckY')*nk*.9);else this.rot(n,g('neck')*.4,g('neckY')*.5+g('headY')*.4)}
+  const Nn=(R.neck||[]).length,nk=Nn?1.1/Nn:0;for(let i=0;i<Nn;i++){const n=R.neck[i];if(n!=='chest')this.rot(n,(i===0?g('dip'):0)+(g('neck')+sp0)*nk*(sn?2.2*(1-i/Nn*1.4):1),g('neckY')*nk*.9);else this.rot(n,g('neck')*.4,g('neckY')*.5+g('headY')*.4)}
   this.rot('head',g('head'),g('headY'),g('headR'));this.rot('jaw',-g('jaw')*.62);
   const T=(R.tail||[]).length,ph=g('tph')||t*g('ts',1),lim=7/Math.max(7,T);
   for(let i=0;i<T;i++){const n=R.tail[i],w=i/T;
    if(sea){const a=sin(g('sf')-w*3.4)*g('sw')*(.35+w*.9)*4.4/T*.5;R.vert?this.rot(n,a,0):this.rot(n,-g('tail')*.2,a)}
    else if(sn){const a=sin(g('sf')-i*.72)*g('snk')*(i?1:.7);this.rot(n,i>T-5?-g('tip')*.36:0,a)}
    else this.rot(n,-g('tail')*(1.1-w)*.5*lim+sin(ph*2-i*.7)*g('tw')*.1+(R.claws||R.cls==='hover'?-g('sting')*(.12+.12*w)*(R.cls==='hover'?-1.6:1):0),(g('tailY')*(.35+w*.6)+sin(ph-i*.65)*g('tw')*(.5+w))*lim)}
-  (R.arms||[]).forEach((n,i)=>this.rot(n,g('arm')+sin(t*3+i)*.03));(R.ears||[]).forEach(n=>this.rot(n,g('ear')));
+  (R.arms||[]).forEach((n,i)=>{
+    const side=i?-1:1, elbow=n.replace('arm1','arm2');
+    if(!b[elbow]||elbow===n){this.rot(n,g('arm')+side*sin(t*3)*.09);return}
+    const stride=max(-1,min(1,g('x'+i)/R.ref*3)),reach=g('arm');
+    const bias=side*(.18+.11*sin(t*1.7)+.35*reach)-.52*stride;
+    this.rot(n,reach+bias-.16,side*.12,side*(-.16-.08*sin(t*2+i)));
+    this.rot(elbow,.28-.65*bias-.21*reach,side*(.09+.07*sin(t*2+i)));
+  });(R.ears||[]).forEach(n=>this.rot(n,g('ear')));
   (R.trunk||[]).forEach((n,i)=>this.rot(n,-g('tk')*(.35+i*.12)+sin(t*1.1-i*.5)*.05,sin(t*.8-i*.4)*.06));
   for(const[a,c]of R.wings||[])for(const s of['l','r']){const q=s==='l'?1:-1,A=b[a+'_'+s],B=b[c+'_'+s];A.quaternion.setFromEuler(e.set(q*(R.cls==='fly'||R.cls==='hover'?g('w'):g('w')*1.4),q*g('ws')*1.1,0,'YXZ'));B.quaternion.setFromEuler(e.set(q*g('w2'),q*g('ws')*.9,0,'YXZ'))}
   (R.fins||[]).forEach((n,i)=>{for(const s of['l','r']){const q=s==='l'?1:-1;b[n+'_'+s].quaternion.setFromEuler(e.set(q*(R.fins.length>3?sin(t*(4+g('speed'))-i*.8)*.38:g('w')*1.1),q*(R.fins.length>3?0:sin(t*1.3+i)*.1),0,'YXZ'))}});
@@ -420,21 +428,21 @@ export class Rig{
   // 接地優先: 足の目標が脚の届く範囲を外れたら、胴体を寄せて届かせる
   if(R.cls!=='hover'&&!(p.tuck>.02)&&this.legs.length)for(let it=0;it<8;it++){let X1=0,Y1=0,Z1=0,W1=0,big=0;
    this.legs.forEach((l,i)=>{let lo,hi;if(l.sp){ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));lo=abs(l.la-l.lb)+.03;hi=l.la+l.lb-.01}
-    else{const J=l.J,fy=g('q'+i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
+    else{const J=l.J,fy=footYaw(i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
     l.b[0].getWorldPosition(hw);this.actor.worldToLocal(hw);ax.sub(hw);const d=ax.length(),e_=d>hi?d-hi:d<lo?d-lo:0;if(e_){const w=abs(e_);X1+=ax.x/d*e_*w;Y1+=ax.y/d*e_*w;Z1+=ax.z/d*e_*w;W1+=w;big=max(big,w)}});
    if(big<.004)break;b.root.position.x+=X1/W1;b.root.position.y=max(b.root.position.y+Y1/W1,this.pos0.root.y*.3);b.root.position.z+=Z1/W1;this.actor.updateMatrixWorld(true)}
   this.legs.forEach((l,i)=>{
    if(l.sp){const[A,B,Fo]=l.b;if(p.tuck>.02){for(const o of l.b)o.quaternion.identity();return}ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));
      if(R.cls==='hover'){ax.sub(l.H).applyQuaternion(this.rel(A.parent,q3));A.getWorldPosition(hw);this.actor.worldToLocal(hw);ax.add(hw)}else{A.getWorldPosition(hw);this.actor.worldToLocal(hw)}
      v.copy(ax).sub(hw);const d=max(abs(l.la-l.lb)+.02,min(l.la+l.lb-.003,v.length()));v.normalize();
-     {const fy=g('q'+i)||g('yaw');ax.copy(ax);u2.copy(l.u);p2.copy(l.pole);if(fy){u2.applyAxisAngle(YY,fy);p2.applyAxisAngle(YY,fy)}q3.setFromUnitVectors(u2,v);v2.copy(p2).applyQuaternion(q3)}const c=(l.la*l.la+d*d-l.lb*l.lb)/(2*l.la*d),h=l.la*Math.sqrt(max(0,1-c*c));
+     {const fy=footYaw(i)||g('yaw');ax.copy(ax);u2.copy(l.u);p2.copy(l.pole);if(fy){u2.applyAxisAngle(YY,fy);p2.applyAxisAngle(YY,fy)}q3.setFromUnitVectors(u2,v);v2.copy(p2).applyQuaternion(q3)}const c=(l.la*l.la+d*d-l.lb*l.lb)/(2*l.la*d),h=l.la*Math.sqrt(max(0,1-c*c));
      v3.copy(v).multiplyScalar(l.la*c).addScaledVector(v2,h);ax.copy(v).multiplyScalar(d).sub(v3);
-     basis(v3,v2,q3).multiply(l.q1);basis(ax,v2,q4).multiply(l.q2);this.rel(A.parent,q).invert();A.quaternion.copy(q).multiply(q3);B.quaternion.copy(q3).invert().multiply(q4);if(Fo){Fo.quaternion.copy(q4).invert();const fy=g('q'+i);if(fy)Fo.quaternion.multiply(q.setFromAxisAngle(YY,fy))}
+     basis(v3,v2,q3).multiply(l.q1);basis(ax,v2,q4).multiply(l.q2);this.rel(A.parent,q).invert();A.quaternion.copy(q).multiply(q3);B.quaternion.copy(q3).invert().multiply(q4);if(Fo){Fo.quaternion.copy(q4).invert();const fy=footYaw(i);if(fy)Fo.quaternion.multiply(q.setFromAxisAngle(YY,fy))}
      if(!Fo&&0)return;return}
    const[h,kn,an,ft]=l.b,J=l.J,par=h.parent;
    if(p.tuck>.02){this.air(l,p,i);return}
    const tx=J[3].x+g('x'+i),ty=J[3].y+g('y'+i),tz=J[3].z+g('z'+i),fp=g('f'+i);
-   const fy=g('q'+i);const lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);
+   const fy=footYaw(i);const lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);
    v.copy(l.toe).applyAxisAngle(Z,a);if(fy)v.applyAxisAngle(YY,fy);v.x+=tx;v.y+=ty;v.z+=tz;            // 足首の目標(actor空間)
    v.applyMatrix4(this.actor.matrixWorld);par.worldToLocal(v);v.sub(h.position); // 付根の親空間へ
    const r=hypot(v.y,v.z),be=atan2(-v.z,-v.y),L1=l.s1.l,L2=l.s2.l;
