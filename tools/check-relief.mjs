@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import * as T from 'three';
 import {Rig,sample} from '../docs/anim.js';
 import {open} from '../docs/model.js';
-import {Relief} from '../docs/relief.js';
+import {Relief,flightClearance} from '../docs/relief.js';
 
 globalThis.self??=globalThis;
 const land=new Relief();
@@ -23,11 +23,33 @@ for(const dx of [0,43.999,.005,-8.31]){
  }
 }
 
-let models=0,contacts=0,worst=0;
-for(const {id} of JSON.parse(fs.readFileSync('docs/catalog.json')).m){
+let models=0,contacts=0,worst=0,airborne=0;
+for(const M of JSON.parse(fs.readFileSync('docs/catalog.json')).m){
+ const {id}=M;
  const raw=new Uint8Array(fs.readFileSync('docs/p/'+id+'.bin'));
  const {rig:I,bones,actor}=await open(raw,()=>new T.MeshBasicMaterial());
- if(!I.legs.length||I.cls==='hover')continue;
+ if(I.cls==='fly'||I.cls==='hover'){
+   airborne++;
+   // 岩山を1周期以上飛行して、変形後の翼を含む表面の頂点を抜き取り検査する。
+   const rig=new Rig(I,bones,actor),v=new T.Vector3();
+   land.strength=1.65*.48;
+   for(const clip of ['walk','run'])for(let i=0;i<90;i++){
+     const p=sample(clip,i/15,I);
+     land.advance(.55);
+     p.ry=(p.ry||0)+flightClearance({M},land,p);
+     rig.apply(p,i/15,{land,toe:.12});
+     for(const mesh of actor.children){
+       if(!mesh.isSkinnedMesh)continue;
+       const pos=mesh.geometry.attributes.position;
+       for(let j=i%97;j<pos.count;j+=97){
+         mesh.getVertexPosition(j,v).applyMatrix4(mesh.matrixWorld);
+         assert(v.y>land.height(v.x,v.z),id+' '+clip+' wing clearance '+(v.y-land.height(v.x,v.z)));
+       }
+     }
+   }
+   continue;
+ }
+ if(!I.legs.length)continue;
  const rig=new Rig(I,bones,actor);
  land.strength=Math.min(1.35,I.ref*.48);
  const initial=contacts;
@@ -51,4 +73,6 @@ for(const {id} of JSON.parse(fs.readFileSync('docs/catalog.json')).m){
  assert(contacts>initial,id);
  models++;
 }
+assert(airborne>0);
+console.log(airborne+' flying models passed');
 console.log(models+' walking models, '+contacts+' contacts, max error '+(worst*1000).toFixed(2)+' mm');

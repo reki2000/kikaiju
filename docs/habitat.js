@@ -1,5 +1,5 @@
 import {plant,soil} from './flora.js';
-import {Relief} from './relief.js';
+import {Relief,period} from './relief.js';
 import * as T from 'three';
 
 export function landscape(scene,ground,mesas,rocks,sky){
@@ -31,7 +31,8 @@ export function landscape(scene,ground,mesas,rocks,sky){
  const turf=soil(rand,false),shale=soil(rand,true);
  const rubble=shale.clone();rubble.repeat.set(1.5,1);
  function create(k){
-   const g=new T.Group(), strip=new T.Group();g.add(strip);
+   const g=new T.Group(), strip=new T.Group(),near=new T.Group();
+   g.add(near);near.add(strip);g.userData.near=near;
    const forest=k==='forest',stone=k==='ridge';
    const summit=new T.IcosahedronGeometry(1,3),vertices=summit.attributes.position;
    for(let i=0;i<vertices.count;i++){
@@ -46,6 +47,7 @@ export function landscape(scene,ground,mesas,rocks,sky){
      o.scale.set(8+rand()*17,h,9+rand()*12);o.rotation.y=a;o.rotation.z=rand()*.42;
      return tint(stone?0xc5b8a7:0x91b08a,.65+rand()*.6);
    },true);
+   peaks.name='distant-peaks';
    peaks.material.map=stone?shale:turf;
    if(!stone)plant(strip,forest,rand,batch,tile);
    else {
@@ -56,19 +58,44 @@ export function landscape(scene,ground,mesas,rocks,sky){
        p.setXYZ(i,x*s+y*.21,y*s*.7,z*s);
      }
      rock.computeVertexNormals();
-     batch(strip,rock,280,(o,i)=>{
-     const z=(rand()>.5?1:-1)*(12+rand()*24),h=.24+rand()**3*3.7;
-     o.position.set((rand()-.5)*tile,h*.13,z);o.rotation.set(.32,i,-.23);
-     o.scale.set(h*1.4,h,h*.83);return tint(0xb5a694,.7+rand()*.55);
-     }).material.map=rubble;
+     // 岩の中心を谷の表面より下に置き、地形の周期と移動量を共有する。
+     const stones=Array.from({length:145},()=>({
+       x:(rand()-.5)*period,side:rand()<.5?-1:1,z:rand()*21,h:.24+rand()**3*3.7
+     }));
+     const bank=batch(strip,rock,stones.length,(o,i)=>tint(0xb5a694,.7+rand()*.55));
+     bank.material.map=rubble;bank.name='ridge-rocks';
+     g.userData.place=width=>{
+       stones.forEach(({x,side,z,h},i)=>{
+         z=side*(width+z+2*h);
+         const y=land?land.height(x-land.offset,z):0;
+         dummy.position.set(x,y-h*.14,z);dummy.rotation.set(.32,i,-.23);
+         dummy.scale.set(h*1.4,h,h*.83);dummy.updateMatrix();
+         bank.setMatrixAt(i,dummy.matrix);
+       });
+       bank.instanceMatrix.needsUpdate=true;bank.computeBoundingSphere();
+     };
    }
-   for(const sign of [-1,1]){const copy=strip.clone();copy.position.x=sign*tile;g.add(copy)}
+   for(const offset of stone?[-2,-1,1,2]:[-1,1]){
+     const copy=strip.clone();copy.position.x=offset*(stone?period:tile);near.add(copy);
+   }
    scene.add(g);layers[k]=g;
  }
  const flat=ground.geometry;
  let active,relief,land;
  return {
    get land(){return land},
+   corridor(width){
+     if(active?.userData.place){
+       active.userData.place(width);
+       // 複製タイルも同じインスタンス座標を使う。
+       const tiles=active.userData.near.children,base=tiles[0].children[0];
+       for(const tile of tiles.slice(1)){
+         const copy=tile.children[0];
+         copy.instanceMatrix=base.instanceMatrix;copy.boundingSphere=base.boundingSphere;
+       }
+     }
+     for(const r of rocks)r.position.z=Math.sign(r.userData.z)*(width+Math.abs(r.userData.z)-3+r.scale.x*1.5);
+   },
    show(k,ref){
      land=k==='ridge'&&ref?(relief??=new Relief()):null;
      if(land)land.strength=Math.min(1.35,ref*.48);
@@ -78,6 +105,7 @@ export function landscape(scene,ground,mesas,rocks,sky){
      if(active)active.visible=false;
      if(['plain','forest','ridge'].includes(k)&&!layers[k])create(k);
      active=layers[k];if(active)active.visible=true;
+     if(active?.userData.place)active.userData.near.position.x=ground.position.x;
      mesas.forEach(m=>m.visible=k==='land');
      rocks.forEach(m=>m.visible=k!=='plain');
      ground.material.map=k==='ridge'?shale:active?turf:original;
@@ -93,7 +121,9 @@ export function landscape(scene,ground,mesas,rocks,sky){
      if(land){
        land.advance(dx);ground.position.x=-land.offset;turf.offset.set(0,0);
      }else turf.offset.copy(original.offset);
-     if(active)for(const strip of active.children)strip.position.x=((strip.position.x-dx+126)%252+252)%252-126;
+     if(active?.userData.place){
+       active.userData.near.position.x=ground.position.x;
+     }else if(active)for(const strip of active.userData.near.children)strip.position.x=((strip.position.x-dx+126)%252+252)%252-126;
    }
  };
 }

@@ -1,7 +1,8 @@
 import * as T from 'three';
 
 // 44 m周期の地形を移動する。メッシュと接地判定で頂点・対角線を共有する。
-const period=44, cols=220, rows=180, step=period/cols, half=rows*step/2;
+export const period=44;
+const cols=220, rows=180, step=period/cols, half=rows*step/2;
 const wrap=(x,n)=>((x%n)+n)%n;
 const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x));
 export class Relief {
@@ -114,4 +115,19 @@ export function adapt(rig,pose,land,toe){
  }
  p.tailY=(p.tailY||0)+clamp(shift/H*.6,.18);
  return p;
+}
+
+// 翼端から翼端まで進路を先読みし、谷の上りに入る前に高度を取る。
+export function flightClearance(m,land,p){
+ const {w,l}=m.M,x=p.rx||0,z=p.rz||0;
+ const ahead=Math.max(l,(p.speed||0)*.75);
+ let high=0;
+ for(let i=-2;i<=5;i++){
+   const offset=i<0?i*l*.25:i*ahead*.2;
+   for(let j=-4;j<=4;j++){
+     const h=land.height(x+offset,z+w*j/8);
+     high=Math.max(high,h-.16*Math.max(0,offset-l*.5));
+   }
+ }
+ return high+w*.17;
 }

@@ -15,13 +15,23 @@ const SPEC={
  trike:{ walk:{T:1.9,D:.68,S:1.3,H:.32,ph:[0,.5,.25,.75]}, run:{T:.8,D:.44,S:1.62,H:.46,ph:[0,.5,.55,.05]}, u:.62 }};
 
 const M0={T:1,S:1,H:1,D:0,ph:null};let MOD=M0;
+// 接地直後に脚へ荷重がかかり、頭・尾は胴より少し遅れて戻る。
+function impact(p,l,u,period){
+  const age=u*period;
+  const press=k(age,0,0,.105,1,.26,.32,.43,0);
+  const lag=k(age,0,0,.18,1,.45,0);
+  p.pressure=(p.pressure||0)+press;
+  p.loadPitch=(p.loadPitch||0)+(l.front?-1:1)*press;
+  p.loadRoll=(p.loadRoll||0)+(l.b[0].endsWith('_r')?1:-1)*press;
+  p.inertia=(p.inertia||0)+lag;
+}
 function gait(p,g0,t,legs,big){
   const g={T:g0.T*MOD.T,S:g0.S*MOD.S,H:g0.H*MOD.H,D:Math.min(.86,g0.D+MOD.D),ph:MOD.ph&&MOD.ph.length>=legs.length?MOD.ph:g0.ph};
   const c=t/g.T;
   legs.forEach((l,i)=>{
-    const u=fr(c+g.ph[i]); let x,y=0,f=0;
+    const u=fr(c+g.ph[i]);impact(p,l,u,g.T); let x,y=0,f=0;
     if(u<g.D){const s=u/g.D; x=g.S*(.5-s); f=-max(0,(s-.72)/.28)*(big?.75:.4)}
-    else{const s=(u-g.D)/(1-g.D); x=g.S*(-.5+s-sin(TAU*s)*.09); y=g.H*Math.pow(sin(PI*s),.85)*(1-.25*s);
+    else{const s=(u-g.D)/(1-g.D); x=g.S*(-.5+s-sin(TAU*s)*.09); y=g.H*Math.pow(sin(PI*s),1.2)*(1-.25*s);
       f=k(s,0,big?-.75:-.4,.35,big?-1:-.7,.8,.16,1,0)}
     p['x'+i]=x;p['y'+i]=y;p['f'+i]=f;
   });
@@ -106,7 +116,7 @@ const EV=t=>({m:k(t,.28,0,.72,1,1.35,1,2.05,0),cr:k(t,0,0,.26,1,.46,-.35,.72,.9,
 const N={
  // 這行・多脚
  crawl(clip,t,R){const p={},s=R.step,h=R.ref,L=R.legs,n=L.length,ph=R.ph,multi=R.cls==='multi',slow=Math.sqrt(max(.5,h));
-  const go=(T,D,S,H)=>{T*=MOD.T;S*=MOD.S;H*=MOD.H;D=Math.min(.86,D+MOD.D);const c=t/T;L.forEach((l,i)=>{const u=fr(c+ph[i%ph.length]);if(u<D){p['x'+i]=S*(.5-u/D)}else{const q=(u-D)/(1-D);p['x'+i]=S*(-.5+q-sin(TAU*q)*.09);p['y'+i]=H*sin(PI*q)}});p.speed=S/(D*T);return c*TAU};
+  const go=(T,D,S,H)=>{T*=MOD.T;S*=MOD.S;H*=MOD.H;D=Math.min(.86,D+MOD.D);const c=t/T;L.forEach((l,i)=>{const u=fr(c+ph[i%ph.length]);impact(p,l,u,T);if(u<D){p['x'+i]=S*(.5-u/D)}else{const q=(u-D)/(1-D);p['x'+i]=S*(-.5+q-sin(TAU*q)*.09);p['y'+i]=H*sin(PI*q)}});p.speed=S/(D*T);return c*TAU};
   if(clip==='idle'){p.ry=sin(t*1.5)*.02*h;p.headY=sin(t*.6)*.2;p.neck=sin(t*1.3)*.04;p.jaw=max(0,sin(t*.5))*.1;p.tailY=sin(t*.7)*.12;p.tw=.05;p.ts=1.3;p.cl=.1+.1*sin(t*1.9);p.ca=sin(t*1.2)*.06;p.w=.03*sin(t*2)}
   if(clip==='walk'||clip==='run'){const r=clip==='run',c=go((r?.5:1.05)*slow,r?.5:.66,s*(r?.62:.5),s*(r?.26:.2)*(multi?1:.8));p.ry=(r?.06:.03)*h*sin(2*c);const u=multi?.35:1;p.chestY=-sin(c)*.13*u;p.hipsY=sin(c)*.14*u;p.headY=sin(c)*.1*u;p.tw=multi?.06:.2;p.tph=c;p.tailY=0;p.jaw=r?.2:.05;p.neck=r?.05:0;p.ca=sin(c)*.08;p.cl=r?.3:.1;p.roll=sin(c)*.02}
   if(clip==='search'){const y=k(fr(t/7)*7,0,-.1,1.1,.8,2.1,.85,3.6,-.8,4.8,-.9,6,.1,7,-.1);p.headY=y*.7;p.neckY=y*.5;p.yaw=multi?y*.12:0;p.chestY=multi?0:y*.12;p.ry=.08*h;p.scan=1;p.tw=.05;p.ts=1.4;p.ca=.12+sin(t*2)*.06;p.cl=.25}
@@ -119,7 +129,9 @@ const N={
    L.forEach((l,i)=>{const j=(i%4)*.05,a=k(t,.55+j,0,.85+j,1),b=k(t,1.75+j*2,0,2.15+j*2,1);p['x'+i]=d*(a-b);p['y'+i]=(.35*hump(t,.55+j,.85+j)+.22*hump(t,1.75+j*2,2.15+j*2))*min(s,h*1.4)});p.hit=t>1.02&&t<1.14;p.quake=k(t,.95,0,1,.6,1.3,0)}
   return p},
  // 羽ばたき・滑空
- fly(clip,t,R){const p={},g=Math.sqrt(R.span/3),f=(1/g)*TAU,z=R.mid,ins=R.cls==='hover',S=R.span*.32,wt=R.water?.45:1;const flap=(a,q=1,o=0)=>{if(ins){p.ry=p.ry||0;p.w=sin(t*58)*.55+o;p.w2=0}else{const c=t*f*q*wt;p.w=sin(c)*a+o;p.w2=sin(c-1.0)*a*.75-(cos(c)>0?0:.0);p.ry=(p.ry||0)-sin(c-.35)*a*S*.32}};
+ fly(clip,t,R){const p={},g=Math.sqrt(R.span/3),f=(1/g)*TAU,z=R.mid,ins=R.cls==='hover',S=R.span*.32,wt=R.water?.45:1;const flap=(a,q=1,o=0)=>{if(ins){p.ry=p.ry||0;p.w=sin(t*58)*.55+o;p.w2=0}else{const c=t*f*q*wt*.82,stroke=c+.23*sin(c);
+    p.w=sin(stroke)*a+o;p.w2=sin(stroke-.78)*a*.71;
+    p.ry=(p.ry||0)-sin(c-.65)*a*S*.21}};
   p.tw=ins?.05:.03;p.ts=2;p.leg=sin(t*2)*.05;
   L6(p,R,t);
   if(clip==='idle'){flap(.5,.95,.05);p.ry+=sin(t*1.1)*.08*S;p.pitch=ins?.05:.16;p.neck=-.1;p.headY=sin(t*.6)*.3;p.jaw=max(0,sin(t*.5))*.1;p.rx=sin(t*.7)*.1*S}
@@ -355,10 +367,26 @@ const airWalk=[null,{sp:.55,a:.7,r:.05},{sp:1,a:1.25,r:0,b:.35},{sp:1.6,a:1.2,r:
  airRun=[null,{sp:.8,a:1.1,r:.06},{sp:.9,a:1.2,r:.05,b:1.1},{sp:1,a:1,r:.5,w:1.2},{sp:1.2,a:.8,r:.06,y:-.55},{sp:2.1,a:.25,r:.18,bo:1},{sp:1.1,a:.9,r:.75},{sp:.85,a:1.1,r:.1,b:.5},{sp:1.3,a:.9,r:.05,u:-.2},{sp:1.6,a:1.2,r:0,sc:1}];
 export function sample(clip,t,R,v=0){
  v=v%10;const E=env(R);
- if(clip==='back'){const p=sample('walk',1e3-t,R,v);p.speed=-(p.speed||0)*.8;p.scan=0;p.heat=.3;if(!R.legs.length){p.pitch=(p.pitch||0)+.15}return p}
+ if(clip==='back'){const p=sample('walk',1e3-t*.8,R,v);p.speed=-(p.speed||0)*.8;p.scan=0;p.heat=.3;if(!R.legs.length){p.pitch=(p.pitch||0)+.15}return p}
  if(clip==='walk'||clip==='run'){const tab=(clip==='walk'?WALK:RUN)[v],kk={...tab};
   if(kk.ph)kk.ph=R.legs.length===4&&!R.ph?PH[kk.ph]:R.legs.length===2&&(kk.ph==='pronk')?[0,.05]:R.legs.length===2&&kk.ph==='canter'?[0,.3]:null;
-  MOD=mul(kk);let p=sample0(clip,t,R);MOD=M0;if(!v)return p;const o=comp(R,t,p);
+  MOD=mul(kk);
+  const mass=min(1,R.ref/3),ground=R.legs.length&&R.cls!=='hover';
+  if(ground){
+    MOD.T*=1+mass*(clip==='walk'?.24:.14);
+    MOD.D+=mass*.045;
+  }
+  let p=sample0(clip,t,R);MOD=M0;
+  if(ground&&p.pressure!=null){
+    const k=(.55+.45*mass)*min(1,4/R.legs.length);
+    p.ry=(p.ry||0)*.78-R.ref*k*(.018+.038*p.pressure);
+    p.pitch=(p.pitch||0)+.024*k*p.loadPitch;
+    p.roll=(p.roll||0)+.018*k*p.loadRoll;
+    p.neck=(p.neck||0)-.033*k*p.inertia;
+    p.tail=(p.tail||0)+.03*k*p.inertia;
+    p.quake=min(.24,k*p.pressure*.12);
+  }
+  if(!v)return p;const o=comp(R,t,p);
   if(E.air||E.sn){const q=(clip==='walk'?airWalk:airRun)[v];p=o.p;p.speed=(p.speed||0)*q.sp;p.w=(p.w||0)*q.a;p.w2=(p.w2||0)*q.a;p.sw=(p.sw||0)*(.6+.4*q.a);p.snk=(p.snk||0)*(.7+.3*q.a);const W=(q.w||.8)*t;if(!E.sn){p.roll=sin(W)*q.r;p.rz=-sin(W)*(.3+q.r*1.4)*E.U;p.yaw=(p.yaw||0)*.5+cos(W)*q.r*.35;p.ry=(p.ry||0)+sin(W*1.7)*(q.b||0)*E.U+(q.y||0)*E.U;p.pitch=(p.pitch||0)+cos(W*1.7)*(q.b||0)*.3+(q.u||0)*.6}else{p.rz=-sin(W)*(.2+q.r*2)*E.U;p.neck=(p.neck||0)+(q.u||0)*1.5}
    if(q.l&&!E.sn)p.roll=(p.roll||0)+.12+.06*sin(t*5);if(q.s){p.scan=.8;p.headY=sin(t*.8)*.7}if(q.bo){p.boost=1;p.heat=1.25;p.ws=.5}if(q.sc&&!E.sn){const u=fr(t/3.2);if(u<.35)p.roll=sm(u/.35)*TAU}return p}
   const c=t/(1)*0+ (p.tph||t*4);const z0=p.rz||0,y0=p.yaw||0;VAR[clip][v](o,t,c);for(let i=0;i<E.n;i++){o.a('z'+i,((p.rz||0)-z0)*.9);o.a('q'+i,((p.yaw||0)-y0)*.9)}return o.done()}
@@ -434,7 +462,7 @@ export class Rig{
     if(flip||!nk.length){b.root.position.y+=need}else{const o=b[nk[0]];o.getWorldPosition(v2);this.actor.worldToLocal(v2);const L=max(.3,hypot(hw.x-v2.x,hw.z-v2.z)),A=min(.4,need/L*1.1),m=nk.length>2?3:1;for(let j=0;j<m;j++)b[nk[j]].quaternion.premultiply(q.setFromAxisAngle(Z,A/m*(m>1?1.25:1)));b.head.quaternion.premultiply(q.setFromAxisAngle(Z,-A*.6))}
     this.actor.updateMatrixWorld(true)}}
   // 接地優先: 足の目標が脚の届く範囲を外れたら、胴体を寄せて届かせる
-  if(R.cls!=='hover'&&!(p.tuck>.02)&&this.legs.length)for(let it=0;it<8;it++){let X1=0,Y1=0,Z1=0,W1=0,big=0;
+  if(R.cls!=='hover'&&!(p.tuck>.02)&&this.legs.length)for(let it=0;it<18;it++){let X1=0,Y1=0,Z1=0,W1=0,big=0;
    this.legs.forEach((l,i)=>{let lo,hi;if(l.sp){ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));lo=abs(l.la-l.lb)+.03;hi=l.la+l.lb-.01}
     else{const J=l.J,fy=footYaw(i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);if(uneven)ax.applyQuaternion(l.slope);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
     l.b[0].getWorldPosition(hw);this.actor.worldToLocal(hw);ax.sub(hw);const d=ax.length(),e_=d>hi?d-hi:d<lo?d-lo:0;if(e_){const w=abs(e_);X1+=ax.x/d*e_*w;Y1+=ax.y/d*e_*w;Z1+=ax.z/d*e_*w;W1+=w;big=max(big,w)}});
