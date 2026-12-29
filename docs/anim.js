@@ -1,5 +1,6 @@
 // 骨格アニメーション: ポーズはチャンネル名→数値の平たいオブジェクト。脚は接地位置からIKで解く。
 // 座標系は glTF と同じ (x=前, y=上, z=右)。
+import {adapt} from './relief.js';
 import * as THREE from 'three';
 const {sin,cos,PI,abs,max,min,atan2,acos,hypot}=Math, TAU=2*PI;
 const sm=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
@@ -387,6 +388,8 @@ export class Rig{
  rel(o,out){out.identity();while(o&&o!==this.actor){out.premultiply(o.quaternion);o=o.parent}return out}
  air(l,p,i){const c=p.tuck,[h,kn,an,ft]=l.b;h.quaternion.setFromAxisAngle(Z,(l.front?.5:.35)*c);kn.quaternion.setFromAxisAngle(Z,(l.front?.75:-.8)*c);an.quaternion.setFromAxisAngle(Z,(l.front?-.5:.6)*c);ft.quaternion.setFromAxisAngle(Z,-.5*c)}
  apply(p,t,x={}){
+  const uneven=x.land&&this.rig.cls!=='hover';
+  if(uneven)p=adapt(this,p,x.land,x.toe||0);
   const g=(n,d=0)=>p[n]||d,b=this.b,R=this.rig,sea=R.cls==='swim',sn=R.cls==='snake';
   const footYaw=i=>g('q'+i)+(R.legs[i].b[0].endsWith('_l')?1:-1)*(x.toe||0);
   b.root.position.copy(this.pos0.root).add(v.set(g('rx'),g('ry'),g('rz')));const sp0=sn&&abs(g('pitch'))<1.1?g('pitch'):0;this.rot('root',g('pitch')-sp0,g('yaw'),g('roll')*(sn&&abs(g('roll'))<1.1?.35:1));if(sn)b.root.position.y=max(b.root.position.y,this.pos0.root.y); // ヘビは胴を地面に付けたまま首で傾ける
@@ -422,13 +425,18 @@ export class Rig{
   this.actor.updateMatrixWorld(true);
   // 頭と口先が地面に潜らないよう、首を起こす(宙返り中は胴体ごと持ち上げる)
   {const h0=rig0(R),nk=(R.neck||[]).filter(n=>n!=='chest'),flip=abs(g('pitch'))>1.1||abs(g('roll'))>1.1||p.tuck>.02,mg=(sn?.34:.1)*(R.ref||1);
-   for(let it=0;it<6;it++){b.head.getWorldPosition(hw);this.actor.worldToLocal(hw);v.copy(h0);b.head.localToWorld(v);this.actor.worldToLocal(v);const need=mg-min(hw.y,v.y+mg*.5);if(need<=.002)break;
+   for(let it=0;it<6;it++){b.head.getWorldPosition(hw);this.actor.worldToLocal(hw);v.copy(h0);b.head.localToWorld(v);this.actor.worldToLocal(v);let clearance=min(hw.y,v.y+mg*.5);
+    if(uneven){
+      this.actor.localToWorld(hw);this.actor.localToWorld(v);
+      clearance=min(hw.y-x.land.height(hw.x,hw.z),v.y-x.land.height(v.x,v.z)+mg*.5*this.actor.scale.y)/this.actor.scale.y;
+    }
+    const need=mg-clearance;if(need<=.002)break;
     if(flip||!nk.length){b.root.position.y+=need}else{const o=b[nk[0]];o.getWorldPosition(v2);this.actor.worldToLocal(v2);const L=max(.3,hypot(hw.x-v2.x,hw.z-v2.z)),A=min(.4,need/L*1.1),m=nk.length>2?3:1;for(let j=0;j<m;j++)b[nk[j]].quaternion.premultiply(q.setFromAxisAngle(Z,A/m*(m>1?1.25:1)));b.head.quaternion.premultiply(q.setFromAxisAngle(Z,-A*.6))}
     this.actor.updateMatrixWorld(true)}}
   // 接地優先: 足の目標が脚の届く範囲を外れたら、胴体を寄せて届かせる
   if(R.cls!=='hover'&&!(p.tuck>.02)&&this.legs.length)for(let it=0;it<8;it++){let X1=0,Y1=0,Z1=0,W1=0,big=0;
    this.legs.forEach((l,i)=>{let lo,hi;if(l.sp){ax.set(l.T.x+g('x'+i),l.T.y+g('y'+i),l.T.z+g('z'+i));lo=abs(l.la-l.lb)+.03;hi=l.la+l.lb-.01}
-    else{const J=l.J,fy=footYaw(i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
+    else{const J=l.J,fy=footYaw(i),fp=g('f'+i),lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);ax.copy(l.toe).applyAxisAngle(Z,a);if(fy)ax.applyAxisAngle(YY,fy);if(uneven)ax.applyQuaternion(l.slope);ax.x+=J[3].x+g('x'+i);ax.y+=J[3].y+g('y'+i);ax.z+=J[3].z+g('z'+i);lo=abs(l.s1.l-l.s2.l)+.03;hi=l.s1.l+l.s2.l-.01}
     l.b[0].getWorldPosition(hw);this.actor.worldToLocal(hw);ax.sub(hw);const d=ax.length(),e_=d>hi?d-hi:d<lo?d-lo:0;if(e_){const w=abs(e_);X1+=ax.x/d*e_*w;Y1+=ax.y/d*e_*w;Z1+=ax.z/d*e_*w;W1+=w;big=max(big,w)}});
    if(big<.004)break;b.root.position.x+=X1/W1;b.root.position.y=max(b.root.position.y+Y1/W1,this.pos0.root.y*.3);b.root.position.z+=Z1/W1;this.actor.updateMatrixWorld(true)}
   this.legs.forEach((l,i)=>{
@@ -437,20 +445,20 @@ export class Rig{
      v.copy(ax).sub(hw);const d=max(abs(l.la-l.lb)+.02,min(l.la+l.lb-.003,v.length()));v.normalize();
      {const fy=footYaw(i)||g('yaw');ax.copy(ax);u2.copy(l.u);p2.copy(l.pole);if(fy){u2.applyAxisAngle(YY,fy);p2.applyAxisAngle(YY,fy)}q3.setFromUnitVectors(u2,v);v2.copy(p2).applyQuaternion(q3)}const c=(l.la*l.la+d*d-l.lb*l.lb)/(2*l.la*d),h=l.la*Math.sqrt(max(0,1-c*c));
      v3.copy(v).multiplyScalar(l.la*c).addScaledVector(v2,h);ax.copy(v).multiplyScalar(d).sub(v3);
-     basis(v3,v2,q3).multiply(l.q1);basis(ax,v2,q4).multiply(l.q2);this.rel(A.parent,q).invert();A.quaternion.copy(q).multiply(q3);B.quaternion.copy(q3).invert().multiply(q4);if(Fo){Fo.quaternion.copy(q4).invert();const fy=footYaw(i);if(fy)Fo.quaternion.multiply(q.setFromAxisAngle(YY,fy))}
+     basis(v3,v2,q3).multiply(l.q1);basis(ax,v2,q4).multiply(l.q2);this.rel(A.parent,q).invert();A.quaternion.copy(q).multiply(q3);B.quaternion.copy(q3).invert().multiply(q4);if(Fo){Fo.quaternion.copy(q4).invert();if(uneven)Fo.quaternion.multiply(l.slope);const fy=footYaw(i);if(fy)Fo.quaternion.multiply(q.setFromAxisAngle(YY,fy))}
      if(!Fo&&0)return;return}
    const[h,kn,an,ft]=l.b,J=l.J,par=h.parent;
    if(p.tuck>.02){this.air(l,p,i);return}
    const tx=J[3].x+g('x'+i),ty=J[3].y+g('y'+i),tz=J[3].z+g('z'+i),fp=g('f'+i);
    const fy=footYaw(i);const lean=max(-.6,min(.6,(g('x'+i)-g('rx'))/(J[0].y)*.55)),a=(l.front?.35:.6)*fp+lean*(l.front?.7:-.25);
-   v.copy(l.toe).applyAxisAngle(Z,a);if(fy)v.applyAxisAngle(YY,fy);v.x+=tx;v.y+=ty;v.z+=tz;            // 足首の目標(actor空間)
+   v.copy(l.toe).applyAxisAngle(Z,a);if(fy)v.applyAxisAngle(YY,fy);if(uneven)v.applyQuaternion(l.slope);v.x+=tx;v.y+=ty;v.z+=tz;            // 足首の目標(actor空間)
    v.applyMatrix4(this.actor.matrixWorld);par.worldToLocal(v);v.sub(h.position); // 付根の親空間へ
    const r=hypot(v.y,v.z),be=atan2(-v.z,-v.y),L1=l.s1.l,L2=l.s2.l;
    const d=max(abs(L1-L2)+.02,min(L1+L2-.004,hypot(v.x,r))),ph=atan2(-r,v.x);
    const A=acos(max(-1,min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),th=ph-l.bend*A;
    const kx=L1*cos(th),ky=L1*sin(th),sh=atan2(d*sin(ph)-ky,d*cos(ph)-kx),d1=th-l.s1.a;
    h.quaternion.setFromAxisAngle(X,be).multiply(q.setFromAxisAngle(Z,d1));kn.quaternion.setFromAxisAngle(Z,sh-l.s2.a-d1);
-   this.rel(kn,q2).invert();an.quaternion.copy(q2);if(fy)an.quaternion.multiply(q.setFromAxisAngle(YY,fy));an.quaternion.multiply(q.setFromAxisAngle(Z,a));
+   this.rel(kn,q2).invert();an.quaternion.copy(q2);if(uneven)an.quaternion.multiply(l.slope);if(fy)an.quaternion.multiply(q.setFromAxisAngle(YY,fy));an.quaternion.multiply(q.setFromAxisAngle(Z,a));
    ft.quaternion.setFromAxisAngle(Z,fp-a);if(R.cow){const c=b[R.cow[R.legs[i].b[0]]];if(c)c.quaternion.setFromAxisAngle(Z,d1*.45)}
   });
   this.actor.updateMatrixWorld(true);

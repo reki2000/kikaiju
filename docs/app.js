@@ -130,9 +130,14 @@ const terrain=landscape(S,ground,mesas,rocks,su),objects=props(S);
 let order=[],guests=[],kind='',generation=0;
 function habitat(){
  const k=$('land').value==='auto'?story(cur.m.M)[0]:$('land').value;
- env(k==='sea');terrain.show(k);
+ const I=cur.m.info;
+ env(k==='sea');terrain.show(k,I.legs.length&&I.cls!=='hover'?I.ref:0);
 }
 $('land').onchange=()=>{if(cur.m){habitat();fit()}};
+$('hike').onclick=()=>{
+ if(!cur.m)return;
+ $('land').value='ridge';habitat();setMode('hand');play('walk');fit();
+};
 $('toe').oninput=()=>$('angle').textContent=$('toe').value+'°';
 $('fixed').onchange=()=>{if($('fixed').checked)cineOn(false)};
 function clearScene(){
@@ -171,7 +176,7 @@ function groupStep(t){
  guests.forEach((m,i)=>{
    const k=kind==='attack'?'evade':kind==='evade'?'attack':kind;
    const time=k==='herd'?t*m.pace+.27+i*.43:k==='greet'?t+.65:t;
-   m.x.toe=cur.m.x.toe;m.rig.apply(action(k,time,m),time,m.x);
+   m.x.land=terrain.land;m.x.toe=cur.m.x.toe;m.rig.apply(action(k,time,m),time,m.x);
  });
 }
 function setMode(m){clearScene();document.body.classList.toggle('tour',m==='tour');if(cur.m&&cur.mode==='tour'){cine.s=null;cine.next='wide';fit()}
@@ -190,7 +195,7 @@ function frameOf(){const M=cur.m.M,I=cur.m.info,air=I.mid!=null&&!I.legs.length|
 function fit(first){const f=frameOf(),a=cam.aspect,dir=first?V3(.66,.2,.84).normalize():cam.position.clone().sub(orb.target).normalize(),vf=Math.tan(cam.fov*Math.PI/360),d=Math.max(f.H*.6/vf,f.W*.5/(vf*a))+f.W*.14;
  orb.target.set(f.cx,f.cy,0);cam.position.copy(orb.target).addScaledVector(dir,d);orb.minDistance=d*.25;orb.maxDistance=Math.min(d*1.8,110);S.fog.near=sea?d*.7:d+8;S.fog.far=sea?d*1.6+34:d*1.5+75;
  const s=Math.max(f.W*.62,cur.m.M.h*.8,4);Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:.5,far:s*7});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.004*s;sun.target.position.set(f.cx,f.cy*.6,0);sun.position.set(f.cx+s*1.6,f.cy*.6+s*2.1,s*1.6);
- const w=Math.min(cur.m.M.w/2,5);for(const r of rocks)r.position.z=r.userData.z+Math.sign(r.userData.z)*Math.max(0,w-2.6)}
+ const w=Math.min(cur.m.M.w/2,5);for(const r of rocks)r.position.z=r.userData.z+Math.sign(r.userData.z)*Math.max(terrain.land?3:0,w-2.6)}
 function size(){const w=$('stage').clientWidth,h=$('stage').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pts.material.uniforms.h.value=h*R.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360));if(loading&&cur.m)R.render(S,cam)}
 // 読み込み中: 前の機体を止めて灰色に沈め、次の機体の絵・名前・進み具合を前面に出す
 let bt=0;
@@ -207,7 +212,7 @@ let pf=0;function prefetch(){clearTimeout(pf);const c=navigator.connection;if(st
  for(const id of ids){if(loading||cur.id!==at)return;await load(id).then(prep).catch(()=>{})}},700)}
 async function pick(id,auto=false){if(!auto&&cur.mode==='tour')setMode('scene');const M=BY[id];cur.id=id;$('name').textContent=`${M.n} ${M.y}`;$('desc').textContent=`No.${M.no}　${M.t}　全長${M.l.toFixed(1)}m　高さ${M.h.toFixed(1)}m`;ui();mark();busy(M);
  if(!still&&cur.mode!=='tour')try{history.replaceState(null,'','#'+id)}catch{}
- try{const m=await load(id);if(cur.id!==id)return;env(M.c==='sea');if(!m.ready){progress(.95);await prep(m);if(cur.id!==id)return}clearScene();if(cur.m)S.remove(cur.m.actor);for(const o of shots.splice(0))S.remove(o);cur.m=m;S.add(m.actor);bare(m);habitat();$('toe').disabled=!m.info.legs.some(l=>!l.sp||l.b.length>2);cur.pose={};cur.from=null;cur.fade=1;cur.t=0;busy(null);ui();fit(!$('fixed').checked||!cam.position.lengthSq());cine.used=[];cine.next='wide';cine.s=null;if(cur.mode==='tour')begin();else if(cur.mode!=='hand'){dir.reset();next()}}catch(e){console.error(e);if(cur.id===id)failed()}
+ try{const m=await load(id);if(cur.id!==id)return;env(M.c==='sea');if(!m.ready){progress(.95);await prep(m);if(cur.id!==id)return}clearScene();if(cur.m)S.remove(cur.m.actor);for(const o of shots.splice(0))S.remove(o);cur.m=m;S.add(m.actor);bare(m);habitat();$('hike').disabled=!m.info.legs.length||m.info.cls==='hover';$('toe').disabled=!m.info.legs.some(l=>!l.sp||l.b.length>2);cur.pose={};cur.from=null;cur.fade=1;cur.t=0;busy(null);ui();fit(!$('fixed').checked||!cam.position.lengthSq());cine.used=[];cine.next='wide';cine.s=null;if(cur.mode==='tour')begin();else if(cur.mode!=='hand'){dir.reset();next()}}catch(e){console.error(e);if(cur.id===id)failed()}
  prefetch()}
 const move=d=>{const i=CAT.m.findIndex(m=>m.id===cur.id);pick(CAT.m[(i+d+CAT.m.length)%CAT.m.length].id)};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
@@ -237,10 +242,11 @@ function step(dt){const m=cur.m;if(!m)return;cur.t+=dt;const I=m.info,d=clipLen(
  }else if(cur.mode!=='hand'){if(cur.t>(cur.clip==='sleep'?Math.min(d,5):d||cur.d||3))next()}else if(d&&cur.t>d&&cur.clip!=='down')play('idle');
  let p=cur.mode==='tour'?action(kind,Math.min(5,cur.t),m):sample(cur.clip,cur.t,I,cur.v);if(cur.fade<1){cur.fade=Math.min(1,cur.fade+dt/.32);const f=cur.fade;p=mixPose(cur.from||p,p,f*f*(3-2*f))}cur.pose=p;
  cur.heat+=(p.heat-cur.heat)*Math.min(1,dt*2.2);const H=cur.heat,dm=1-Math.min(1,p.dim||0),purge=p.purge!=null?p.purge:cur.clip==='idle'?Math.max(0,Math.sin(cur.t*1.05-1.2)-.8)*5:0,op=Math.min(1,Math.max(0,(H-.28)*1.9)+purge);
- m.x.fan+=dt*(5+34*H);m.x.scanR+=dt*(cur.clip==='search'?4.2:1.7);{const q=(cur.t*1.1)%1;haloM.r.opacity=haloM.g.opacity=q<.16||q>.28&&q<.36?1:.12;haloM.w.opacity=(cur.t*.9)%1<.09?1:.06;const lb=dm<.5?0:cur.clip==='search'?.5:cur.clip==='threat'?.42:sea?.34:.13;coneM.uniforms.a.value+=(lb-coneM.uniforms.a.value)*Math.min(1,dt*5);haloM.l.opacity=(.35+lb)*dm;if(m.lamp)m.lamp.emissiveIntensity=(2.2+lb*4)*(.02+.98*dm);if(dm<.2){haloM.r.opacity=haloM.g.opacity=haloM.w.opacity=.03}}m.x.gat+=dt*(cur.clip==='shoot'&&cur.t>.25&&cur.t<2.8?32:.0);m.x.flap+=(op*1.15-m.x.flap)*Math.min(1,dt*9);m.x.toe=+$('toe').value*Math.PI/180;m.rig.apply(p,cur.t,m.x);if(cur.mode==='tour')groupStep(cur.t);
- const vx=p.speed||0,sc=Math.max(.35,Math.min(1.6,I.ref/3)),wet=sea;gt.offset.x=((gt.offset.x+vx*dt/TILE)%1+1)%1;terrain.step(vx*dt);for(const r of rocks){r.position.x-=vx*dt;if(r.position.x<-46)r.position.x+=92;if(r.position.x>46)r.position.x-=92}
+ m.x.fan+=dt*(5+34*H);m.x.scanR+=dt*(cur.clip==='search'?4.2:1.7);{const q=(cur.t*1.1)%1;haloM.r.opacity=haloM.g.opacity=q<.16||q>.28&&q<.36?1:.12;haloM.w.opacity=(cur.t*.9)%1<.09?1:.06;const lb=dm<.5?0:cur.clip==='search'?.5:cur.clip==='threat'?.42:sea?.34:.13;coneM.uniforms.a.value+=(lb-coneM.uniforms.a.value)*Math.min(1,dt*5);haloM.l.opacity=(.35+lb)*dm;if(m.lamp)m.lamp.emissiveIntensity=(2.2+lb*4)*(.02+.98*dm);if(dm<.2){haloM.r.opacity=haloM.g.opacity=haloM.w.opacity=.03}}m.x.gat+=dt*(cur.clip==='shoot'&&cur.t>.25&&cur.t<2.8?32:.0);m.x.flap+=(op*1.15-m.x.flap)*Math.min(1,dt*9);
+ const vx=p.speed||0,sc=Math.max(.35,Math.min(1.6,I.ref/3)),wet=sea;gt.offset.x=((gt.offset.x+vx*dt/TILE)%1+1)%1;terrain.step(vx*dt);for(const r of rocks){r.position.x-=vx*dt;if(r.position.x<-46)r.position.x+=92;if(r.position.x>46)r.position.x-=92;r.position.y=r.scale.y*.2+(terrain.land?.height(r.position.x,r.position.z)||0)}
+ m.x.land=terrain.land;m.x.toe=+$('toe').value*Math.PI/180;m.rig.apply(p,cur.t,m.x);if(cur.mode==='tour')groupStep(cur.t);
  m.glow.emissiveIntensity=(1.5*(1+1.6*Math.max(0,H-.3))+2.4*(p.glowX||0))*(.03+.97*dm);if(m.hot)m.hot.emissiveIntensity=(.5+3.4*H+purge+3*(p.boost||0))*(.05+.95*dm);m.beam.visible=(p.scan||0)>.05&&dm>.5;m.beam.material.uniforms.a.value=(p.scan||0)*1.2;m.beam.material.uniforms.t.value=cur.t;
- if(dt>0){I.legs.forEach((l,i)=>{const y=p['y'+i]||0,was=m.feet[i]||0,b=m.rig.b[l.b[l.b.length-1]],th=.05*sc;if(was>th&&y<=th&&I.cls!=='hover'&&!(p.tuck>.02)){const n=I.legs.length;b.getWorldPosition(w3);puff(w3.x,.06,w3.z,n>8?1:cur.clip==='walk'?3:7,1.3*sc+.3,.5*sc+.1)}m.feet[i]=y});
+ if(dt>0){I.legs.forEach((l,i)=>{const y=p['y'+i]||0,was=m.feet[i]||0,b=m.rig.b[l.b[l.b.length-1]],th=.05*sc;if(was>th&&y<=th&&I.cls!=='hover'&&!(p.tuck>.02)){const n=I.legs.length;b.getWorldPosition(w3);puff(w3.x,.06+(terrain.land?.height(w3.x,w3.z)||0),w3.z,n>8?1:cur.clip==='walk'?3:7,1.3*sc+.3,.5*sc+.1)}m.feet[i]=y});
   if(p.hitB||p.hitT){m.rig.b.root.getWorldPosition(w3);const q=M_(m),n=p.hitB>1?40:9;if(p.hitT)puff(w3.x+q*.3,.1,w3.z,5,2.6*Math.max(.6,sc),.7*sc);else{puff(w3.x+(rnd()-.3)*q*.4,w3.y+(rnd()-.3)*q*.15,w3.z+q*.12,n,6*Math.max(.6,sc),.06+.03*sc,1);}}
   if(p.smoke>.6&&rnd()<dt*2.2){m.rig.b.root.getWorldPosition(w3);puff(w3.x+(rnd()-.5)*M_(m)*.35,w3.y+.2,w3.z+(rnd()-.5),5,2.5,.05+.02*sc,1)}
   if(p.hit){const h=I.bones.head[1];w3.set(I.mouth[0]-h[0],I.mouth[2]-h[2],-(I.mouth[1]-h[1]));m.rig.b.head.localToWorld(w3);puff(w3.x,w3.y,w3.z,5,5*Math.max(.6,sc),.05+.03*sc,1)}}
@@ -300,7 +306,7 @@ const Q=[[2,2048],[1.5,2048],[1.25,1024],[1,1024],[.8,512]];let ql=0,qs=0,qn=0;w
 function quality(ms){if(ms>250||document.hidden){qs=qn=0;return}qs+=ms;if(++qn<45)return;const a=qs/qn;qs=qn=0;if(a>27&&ql<Q.length-1){ql++;R.setPixelRatio(Math.min(devicePixelRatio,Q[ql][0]));if(sun.shadow.mapSize.x!==Q[ql][1]){sun.shadow.mapSize.set(Q[ql][1],Q[ql][1]);sun.shadow.map?.dispose();sun.shadow.map=null}size()}}
 let last=0;function frame(n){if(loading){last=n;return}if(cur.m)quality(n-last);const rt=Math.min(cur.mode==="tour"?.5:.05,(n-last)/1000),dt=rt*+$('speed').value;last=n;step(dt);
  if(cur.m&&cine.on)cineStep(cur.mode==='tour'?dt:rt);else if(cur.m&&!$('fixed').checked){const f=frameOf();tgt.set(f.cx+(cur.pose.rx||0)*.85,f.cy+Math.max(0,cur.pose.ry||0)*.45,(cur.pose.rz||0)*(cur.clip==='evade'?.4:.6));w3.copy(tgt).sub(orb.target).multiplyScalar(.1);orb.target.add(w3);cam.position.add(w3)}
- if(!cine.on)orb.update();if(cam.position.y<.25)cam.position.y=.25;const s=$('fixed').checked?0:cur.shake,o=Math.sin(n*.09)*s;cam.position.y+=o;R.render(S,cam);cam.position.y-=o}
+ if(!cine.on)orb.update();cam.position.y=Math.max(cam.position.y,.25+(terrain.land?.height(cam.position.x,cam.position.z)||0));const s=$('fixed').checked?0:cur.shake,o=Math.sin(n*.09)*s;cam.position.y+=o;R.render(S,cam);cam.position.y-=o}
 const ro=new ResizeObserver(()=>{size();if(cur.m)fit()});ro.observe($('stage'));size();if(!calm){cur.clip='walk';if(!still){cineOn(true);setMode(location.hash?'scene':'tour')}}ui();
 (self.early?.cat||fetch('./catalog.json')).then(r=>r.json()).then(async c=>{CAT=c;order=itinerary(c.m);c.m.forEach((m,i)=>{m.i=i;m.no=String(i+1).padStart(3,'0');BY[m.id]=m});
  for(const[k,n]of[['all','すべて'],...c.cats]){const b=document.createElement('button');b.dataset.c=k;b.textContent=`${n} ${k==='all'?c.m.length:c.m.filter(m=>m.c===k).length}`;$('cats').append(b)}draw();

@@ -1,3 +1,4 @@
+import {Relief} from './relief.js';
 import * as T from 'three';
 
 export function landscape(scene,ground,mesas,rocks,sky){
@@ -56,16 +57,25 @@ export function landscape(scene,ground,mesas,rocks,sky){
    batch(strip,stone?new T.DodecahedronGeometry():new T.ConeGeometry(1,1,3),stone?180:5400,(o,i)=>{
      const z=(rand()-.5)*56,h=(stone?.55:.33)*(.2+rand())*Math.min(1,.13+Math.abs(z)/4);
      o.position.set((rand()-.5)*tile,h*(stone?.06:.4),z);
-     if(Math.abs(z)<2.9&&Math.abs(o.position.x-5)<4)o.position.y=-1;o.rotation.z=rand()-.5;o.rotation.y=i;
+     if(stone&&Math.abs(z)<12)o.position.y=-2;
+     else if(Math.abs(z)<2.9&&Math.abs(o.position.x-5)<4)o.position.y=-1;
+     o.rotation.z=rand()-.5;o.rotation.y=i;
      o.scale.set(h*(stone?1:.21),h,h*.32);
      return tint(stone?0x968578:forest?0x789b42:0xa0ad45,.5+rand());
    });
    for(const sign of [-1,1]){const copy=strip.clone();copy.position.x=sign*tile;g.add(copy)}
    scene.add(g);layers[k]=g;
  }
- let active;
+ const flat=ground.geometry;
+ let active,relief,land;
  return {
-   show(k){
+   get land(){return land},
+   show(k,ref){
+     land=k==='ridge'&&ref?(relief??=new Relief()):null;
+     if(land)land.strength=Math.min(1.35,ref*.48);
+     ground.geometry=land?.geometry||flat;
+     ground.scale.z=land?.strength||1;
+     ground.position.x=-(land?.offset||0);
      if(active)active.visible=false;
      if(['plain','forest','ridge'].includes(k)&&!layers[k])create(k);
      active=layers[k];if(active)active.visible=true;
@@ -79,7 +89,9 @@ export function landscape(scene,ground,mesas,rocks,sky){
      }
    },
    step(dx){
-     turf.offset.copy(original.offset);
+     if(land){
+       land.advance(dx);ground.position.x=-land.offset;turf.offset.set(0,0);
+     }else turf.offset.copy(original.offset);
      if(active)for(const strip of active.children)strip.position.x=((strip.position.x-dx+126)%252+252)%252-126;
    }
  };

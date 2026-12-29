@@ -76,6 +76,9 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 @media(max-height:480px){#dock{max-height:42dvh;overflow-y:auto}#stage h1{font-size:22px}}
 @media(max-width:620px),(max-height:690px){.mode button{font-size:13px;padding:0}.opts{gap:0 9px;font-size:12px}.opts label{min-height:32px}#dock{padding:5px 8px}header p{font-size:12px}}
 @container(max-height:300px){header p,#series{display:none}header{padding:4px 10px}#caption{bottom:2%;padding:3px 7px}}
+#hike{border:1px solid var(--line);border-radius:5px;padding:5px 8px;background:var(--card);font-size:13px}
+#hike:disabled{opacity:.45}
+@media(max-width:480px){.habitat,.habitat label{gap:5px}.habitat select{width:88px}#hike{padding:5px 4px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>/* 本体のスクリプトを待たず、目録と最初の機体を先に取りに行く */
@@ -96,7 +99,7 @@ header{width:100%;padding-bottom:28px;background:linear-gradient(#101e27a6,trans
 <main id="stage" class="busy"><canvas id="c" aria-label="機械獣の3D表示。ドラッグで回転、ピンチで拡大"></canvas>
 <div id="caption" hidden></div><header><strong id="series">機械獣生態紀行　/　FIELD NOTES</strong><h1 id="name">機械獣図鑑</h1><p id="desc">100種</p><p id="act"></p></header><div id="load" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div id="lpic"></div><p id="lname">機械獣図鑑</p><div id="lrow"><span id="ltxt" role="status">読み込み中</span><span id="pct">0%</span></div><div id="track"><div id="bar"></div></div><button id="retry" hidden>もう一度読み込む</button></div></main>
 <section id="dock" aria-label="操作">
-<div class="habitat"><select id="land" aria-label="背景"><option value="auto">背景・自動</option><option value="plain">草原</option><option value="forest">森林</option><option value="ridge">岩山</option><option value="land">乾湖</option><option value="sea">海中</option></select><label>足先 <input type="range" min="-15" max="25" value="7" id="toe"><output id="angle">7°</output></label></div>
+<div class="habitat"><select id="land" aria-label="背景"><option value="auto">背景・自動</option><option value="plain">草原</option><option value="forest">森林</option><option value="ridge">岩山</option><option value="land">乾湖</option><option value="sea">海中</option></select><button id="hike" disabled>岩場を歩く</button><label>足先 <input type="range" min="-15" max="25" value="7" id="toe"><output id="angle">7°</output></label></div>
 <div class="nav"><button id="prev" aria-label="前の機体"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><button id="open">100種から選ぶ</button><button id="next" aria-label="次の機体"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></div>
 <div class="mode" id="mode" role="group" aria-label="動かし方"><button data-m="tour" aria-pressed="false">生態紀行</button><button data-m="scene" aria-pressed="false">シナリオ</button><button data-m="random" aria-pressed="false">ランダム</button><button data-m="hand" aria-pressed="true">手動</button></div>
 <div class="clips" id="clips"></div><div class="vars" id="vars" aria-label="動作の変化"></div>
